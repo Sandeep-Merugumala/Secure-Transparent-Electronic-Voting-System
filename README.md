@@ -114,8 +114,21 @@ Engineering decisions are informed by core democratic principles—**One Person,
 ---
 
 ## 📁 Project Structure
-SecureVote/ ├── src/ # Backend source code │ ├── app.js # Express app entry point │ ├── config/ │ │ ├── database.js # MongoDB connection │ │ └── secrets.js # Key management │ ├── middleware/ │ │ ├── auth.js # JWT verification │ │ ├── roleCheck.js # RBAC enforcement │ │ └── electionState.js # Checks if election is active │ ├── models/ │ │ ├── Voter.js # User profiles & auth │ │ ├── Ballot.js # Encrypted votes │ │ ├── Candidate.js # Election candidates │ │ └── SystemLog.js # Immutable audit trail │ ├── routes/ # API route definitions │ └── utils/ │ └── crypto.js # Encryption/Decryption helpers ├── client/ # React frontend │ ├── src/ │ │ ├── components/ # Shared UI components │ │ ├── context/ # Auth & Election state │ │ ├── pages/ # Screens │ │ │ ├── VotingBooth.jsx # Voting interface │ │ │ ├── Results.jsx # Analytics dashboard │ │ │ ├── AdminPanel.jsx # System management │ │ │ └── Login.jsx # User authentication │ │ └── services/ # API handlers │ └── public/ # Assets (Images, Icons) └── package.json
-
+```text
+frontend/
+├── assets/                       # Static assets
+│   ├── css/                      # Stylesheets
+│   │   └── style.css             # Main stylesheet
+│   ├── images/                   # Static images
+│   └── js/                       # Client-side scripts
+│       ├── auth.js               # Authentication logic
+│       ├── face-mock.js          # Face recognition simulation
+│       └── nfc-mock.js           # NFC tap simulation
+├── admin.html                    # Admin dashboard UI
+├── index.html                    # Landing page
+├── login.html                    # Voter login page
+└── register.html                 # Voter registration page
+package.json                      # Project dependencies
 ---
 
 ## 🚀 Getting Started
