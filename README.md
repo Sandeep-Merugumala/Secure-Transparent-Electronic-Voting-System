@@ -129,6 +129,7 @@ frontend/
 ├── login.html                    # Voter login page
 └── register.html                 # Voter registration page
 package.json                      # Project dependencies
+```
 ---
 
 ## 🚀 Getting Started
@@ -174,4 +175,42 @@ npm run dev
 # In a new terminal - Start frontend
 cd client
 npm run dev
+
+| Service | URL |
+| :--- | :--- |
+| **Backend API** | `http://localhost:5000` |
+| **Frontend** | `http://localhost:5173` |
+
+---
+
+
+## 🔐 Security & Integrity Implementation
+
+| Feature | Implementation |
+| :--- | :--- |
+| **Vote Secrecy** | Votes are stored with AES-256 encryption; keys are managed via env vars. |
+| **One Voter, One Vote** | Database constraints and unique hashing prevent duplicate ballots. |
+| **Tamper Resistance** | Blockchain logging ensures modification of cast ballots is impossible. |
+| **Audit Trail** | All critical actions (Vote, Login, Edit) create read-only log entries. |
+| **Injection Protection** | Input validation and strict security headers using Helmet.js. |
+
+---
+
+###📜 Compliance & Standards
+#Election Integrity Principles
+✅ Anonymity: The system design ensures no vote can be linked back to a voter identity after casting.
+
+✅ Verifiability: Logs ensure that the number of votes cast equals the number of voters who participated.
+
+✅ Availability: System designed to be accessible only during the legal election window.
+
+---
+
+###🤝 Contributing
+Contributions are welcome! Please ensure all changes uphold the security and integrity standards of the project.
+
+---
+
+###📝 License
+This project is licensed under the ISC License.
 
