@@ -59,3 +59,11 @@ Ensures traceability for post-election audits
 
 Read-only logs to prevent history tampering
 
+### 7. 📊 Reporting Module (Purpose-Based Reports)
+
+| Report Type | Description |
+| :--- | :--- |
+| **Clinical Reports** | Patient history & treatment summary |
+| **Operational Reports** | Appointments & workflow efficiency |
+| **Compliance Reports** | Audit logs & consent status |
+| **AI Reports** | Risk trends & anomaly insights |
