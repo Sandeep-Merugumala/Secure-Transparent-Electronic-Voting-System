@@ -10,8 +10,9 @@
     "voter": "cd project-voter && npm run dev",
     "observer": "cd project-observer && npm run dev",
     "sysadmin": "cd project-sys-admin && npm run dev",
-    "dev:admin": "concurrently \"npm run backend\" \"npm run admin\"",
-    "dev:all": "concurrently \"npm run backend\" \"npm run admin\" \"npm run voter\" \"npm run observer\" \"npm run sysadmin\""
+    "install:all": "npm install && cd backend-api && npm install && cd ../project-election-admin && npm install && cd ../project-voter && npm install && cd ../project-observer && npm install && cd ../project-sys-admin && npm install",
+    "dev:admin": "npx concurrently \"npm run backend\" \"npm run admin\"",
+    "dev:all": "npx concurrently \"npm run backend\" \"npm run admin\" \"npm run voter\" \"npm run observer\" \"npm run sysadmin\""
   },
   "keywords": [],
   "author": "",
