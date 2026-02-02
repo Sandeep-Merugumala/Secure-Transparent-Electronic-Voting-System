@@ -113,22 +113,38 @@ Engineering decisions are informed by core democratic principles—**One Person,
 
 ---
 
+
 ## 📁 Project Structure
 ```text
-frontend/
-├── assets/                       # Static assets
-│   ├── css/                      # Stylesheets
-│   │   └── style.css             # Main stylesheet
-│   ├── images/                   # Static images
-│   └── js/                       # Client-side scripts
-│       ├── auth.js               # Authentication logic
-│       ├── face-mock.js          # Face recognition simulation
-│       └── nfc-mock.js           # NFC tap simulation
-├── admin.html                    # Admin dashboard UI
-├── index.html                    # Landing page
-├── login.html                    # Voter login page
-└── register.html                 # Voter registration page
-package.json                      # Project dependencies
+Secure-Transparent-Electronic-Voting-System/
+│
+├── backend-api/
+│   ├── controllers/
+│   ├── models/
+│   ├── routes/
+│   └── config/
+│
+├── project-election-admin/
+│   ├── src/
+│   └── public/
+│
+├── project-sys-admin/
+│   ├── src/
+│   └── public/
+│
+├── project-observer/
+│   ├── src/
+│   └── public/
+│
+├── project-voter/
+│   ├── src/
+│   └── public/
+│
+├── shared-theme/
+│
+├── package.json
+├── package-lock.json
+└── README.md
 ```
 ---
 
@@ -142,7 +158,9 @@ package.json                      # Project dependencies
 
 bash
 # Clone the repository
-git clone [https://github.com/yourusername/secure-vote.git](https://github.com/yourusername/secure-vote.git)
+git clone https://github.com/Sandeep-Merugumala/Secure-Transparent-Electronic-Voting-System.git
+
+# Navigate into the project directory
 cd securevote
 
 # Install backend dependencies
@@ -151,19 +169,9 @@ npm install
 # Install frontend dependencies
 cd client && npm install
 
----
 
-### Environment Variables
-Create a .env file in the root directory:
-PORT=5000
-MONGODB_URI=your_mongodb_connection_string
-JWT_SECRET=your_jwt_secret_key
-VOTE_ENCRYPTION_KEY=your_64_character_hex_key
-ELECTION_START_DATE="2024-01-01T09:00:00Z"
-ELECTION_END_DATE="2024-01-02T17:00:00Z"
-ALLOWED_ORIGINS=http://localhost:5173
 
-💡 Security Note: Never commit your .env file. The VOTE_ENCRYPTION_KEY is critical for decrypting ballots.
+
 
 ---
 
@@ -198,6 +206,7 @@ npm run dev
 
 ###📜 Compliance & Standards
 #Election Integrity Principles
+
 ✅ Anonymity: The system design ensures no vote can be linked back to a voter identity after casting.
 
 ✅ Verifiability: Logs ensure that the number of votes cast equals the number of voters who participated.
