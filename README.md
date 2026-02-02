@@ -8,7 +8,7 @@ Engineering decisions are informed by core democratic principles—**One Person,
 
 ![Node.js](https://img.shields.io/badge/Node.js-18+-339933?logo=node.js&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
-![MongoDB](https://img.shields.io/badge/MongoDB-47A248?logo=mongodb&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-336791?logo=postgresql&logoColor=white)
 ![Security](https://img.shields.io/badge/Security-AES--256-red)
 ![Integrity](https://img.shields.io/badge/Integrity-Verifiable-blue)
 ![License](https://img.shields.io/badge/License-ISC-blue)
@@ -95,7 +95,7 @@ Engineering decisions are informed by core democratic principles—**One Person,
 |------------|---------|
 | Node.js (≥18) | Runtime Environment |
 | Express.js | API Framework |
-| MongoDB | Vote & User Storage |
+| PostgreSQL| Vote & User Storage |
 | Mongoose | Data Modeling |
 | JWT | Secure Authentication |
 | Helmet | HTTP Security Headers |
