@@ -1,0 +1,24 @@
+{
+  "name": "secure-transparent-electronic-voting-system",
+  "version": "1.0.0",
+  "description": "A **secure, web-based electronic voting platform** designed to ensure fair elections through cryptographic security, robust access control, and complete auditability. The system models real-world election workflows, enabling **Voters**, **Election Officials**, and **Auditors** to participate in a transparent process while guaranteeing **vote anonymity** and **result integrity**.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "backend": "cd backend-api && node index.js",
+    "admin": "cd project-election-admin && npm run dev",
+    "voter": "cd project-voter && npm run dev",
+    "observer": "cd project-observer && npm run dev",
+    "sysadmin": "cd project-sys-admin && npm run dev",
+    "registration": "cd project-voter-registration && npm run dev",
+    "install:all": "npm install && cd backend-api && npm install && cd ../project-election-admin && npm install && cd ../project-voter && npm install && cd ../project-observer && npm install && cd ../project-sys-admin && npm install && cd ../project-voter-registration && npm install",
+    "dev:admin": "npx concurrently \"npm run backend\" \"npm run admin\"",
+    "dev:all": "npx concurrently \"npm run backend\" \"npm run admin\" \"npm run voter\" \"npm run observer\" \"npm run sysadmin\" \"npm run registration\""
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}
