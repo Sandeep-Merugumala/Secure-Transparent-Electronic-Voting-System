@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LogOut, Map, UserPlus, PlayCircle, StopCircle, UserCheck, ShieldAlert } from 'lucide-react';
+import { LogOut, Map, UserPlus, PlayCircle, StopCircle, UserCheck, ShieldAlert, FileText } from 'lucide-react';
 
 import ConstituencyManager from '../components/ConstituencyManager';
 import CandidateMaster from '../components/CandidateMaster';
@@ -8,6 +8,7 @@ import VoterRegistration from '../components/VoterRegistration';
 import LifecycleController from '../components/LifecycleController';
 import VoterVerification from '../components/VoterVerification';
 import RecoveryManager from '../components/RecoveryManager';
+import AuditLogViewer from '../components/AuditLogViewer';
 
 const Dashboard = () => {
     const navigate = useNavigate();
@@ -93,6 +94,10 @@ const Dashboard = () => {
                     <div className={`nav-item ${activeTab === 'recovery' ? 'active' : ''}`} onClick={() => setActiveTab('recovery')}>
                         <ShieldAlert size={20} /> Account Recovery
                     </div>
+                    {/* NEW: Audit Logs for Auditors/Admin */}
+                    <div className={`nav-item ${activeTab === 'logs' ? 'active' : ''}`} onClick={() => setActiveTab('logs')}>
+                        <FileText size={20} /> Audit Logs
+                    </div>
                 </div>
 
                 <div style={{ marginTop: 'auto' }}>
@@ -125,6 +130,7 @@ const Dashboard = () => {
                     {activeTab === 'reports' && <div className="card"> Report Generation Module Coming Soon </div>}
 
                     {activeTab === 'recovery' && <RecoveryManager />}
+                    {activeTab === 'logs' && <AuditLogViewer />}
                 </div>
             </main>
         </div>

@@ -233,6 +233,13 @@ app.post('/api/verify-voter', async (req, res) => {
     try {
         const voter = await findVoterById(voterId);
         if (!voter) {
+            // Log failed verification
+            await createLog({
+                event: 'LOGIN_FAILED',
+                user_id: voterId,
+                details: { reason: 'Voter ID not found' },
+                ip_address: req.ip || req.connection.remoteAddress
+            });
             return res.status(404).json({ error: 'Voter not found' });
         }
         res.json({
@@ -291,6 +298,13 @@ app.post('/api/vote', async (req, res) => {
     try {
         const result = await castVote(voterId, candidateId, constituency);
         if (result.success) {
+            // Log successful vote
+            await createLog({
+                event: 'VOTE_CAST',
+                user_id: voterId,
+                details: { constituency, candidateId, txHash: result.transactionHash },
+                ip_address: req.ip || req.connection.remoteAddress
+            });
             res.json({ success: true, transactionHash: result.transactionHash });
         } else {
             res.status(400).json({ error: result.error });
@@ -393,10 +407,24 @@ app.post('/api/recovery/initiate', async (req, res) => {
 
         // Check Lockout
         if (voter.locked_until && new Date(voter.locked_until) > new Date()) {
+            // Log locked account attempt
+            await createLog({
+                event: 'RECOVERY_LOCKED',
+                user_id: voterId,
+                details: { reason: 'Account locked', locked_until: voter.locked_until },
+                ip_address: req.ip || req.connection.remoteAddress
+            });
             return res.status(403).json({ error: `Account locked. Try again after ${voter.locked_until}` });
         }
 
         const requestId = await createRecoveryRequest(voterId);
+        // Log recovery initiation
+        await createLog({
+            event: 'RECOVERY_INITIATED',
+            user_id: voterId,
+            details: { requestId },
+            ip_address: req.ip || req.connection.remoteAddress
+        });
         res.json({ success: true, requestId, message: 'Recovery Initiated. Proceed to NFC Verification.' });
     } catch (err) {
         console.error(err);
@@ -414,6 +442,13 @@ app.post('/api/recovery/verify-nfc', async (req, res) => {
         if (request.status !== 'INITIATED') return res.status(400).json({ error: 'Invalid step' });
 
         await updateRecoveryStatus(requestId, 'NFC_VERIFIED');
+        // Log NFC verification
+        await createLog({
+            event: 'RECOVERY_NFC_VERIFIED',
+            user_id: request.voter_id,
+            details: { requestId },
+            ip_address: req.ip || req.connection.remoteAddress
+        });
         res.json({ success: true, message: 'NFC Verified. Proceed to Face Verification.' });
     } catch (err) {
         res.status(500).json({ error: 'NFC Verification Failed' });
@@ -439,12 +474,26 @@ app.post('/api/recovery/verify-face', async (req, res) => {
 
         if (isMatch) {
             await updateRecoveryStatus(requestId, 'PENDING_ADMIN');
+            // Log successful face verification
+            await createLog({
+                event: 'RECOVERY_FACE_VERIFIED',
+                user_id: request.voter_id,
+                details: { requestId },
+                ip_address: req.ip || req.connection.remoteAddress
+            });
             res.json({ success: true, message: 'Face Verified. Waiting for Admin Approval.' });
         } else {
             const retryCount = await incrementRetry(request.voter_id);
             if (retryCount >= 3) {
                 await lockAccount(request.voter_id, 15); // Lock for 15 mins
                 await updateRecoveryStatus(requestId, 'FAILED');
+                // Log failed face verification with lockout
+                await createLog({
+                    event: 'RECOVERY_FACE_FAILED_LOCKED',
+                    user_id: request.voter_id,
+                    details: { requestId, reason: 'Too many failed attempts' },
+                    ip_address: req.ip || req.connection.remoteAddress
+                });
                 return res.status(403).json({ error: 'Face verification failed too many times. Account Locked for 15 minutes.' });
             }
             res.status(401).json({ error: 'Face verification failed. Try again.', retriesLeft: 3 - retryCount });
@@ -475,10 +524,30 @@ app.post('/api/admin/recovery/approve', async (req, res) => {
         await updateRecoveryStatus(requestId, 'APPROVED');
         await resetLocks(request.voter_id); // Unlock account
 
+        // Log admin approval
+        await createLog({
+            event: 'RECOVERY_APPROVED',
+            user_id: request.voter_id,
+            details: { requestId, approvedBy: adminId || 'admin' },
+            ip_address: req.ip || req.connection.remoteAddress
+        });
+
         res.json({ success: true, message: 'Recovery Request Approved. User can now login.' });
     } catch (err) {
         console.error("Approval Error Details:", err);
         res.status(500).json({ error: 'Approval Failed: ' + err.message });
+    }
+});
+
+// 5. Audit Logs (Read-Only)
+app.get('/api/admin/logs', async (req, res) => {
+    try {
+        const { getAllLogs } = require('./models/Log');
+        const logs = await getAllLogs();
+        res.json(logs);
+    } catch (err) {
+        console.error("Fetch Logs Error:", err);
+        res.status(500).json({ error: 'Failed to fetch audit logs' });
     }
 });
 
