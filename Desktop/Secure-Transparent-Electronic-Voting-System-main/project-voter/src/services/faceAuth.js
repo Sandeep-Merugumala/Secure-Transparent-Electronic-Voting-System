@@ -4,7 +4,7 @@ import * as faceapi from 'face-api.js';
 export const loadModels = async () => {
     const MODEL_URL = '/models/weights';
     await Promise.all([
-        faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL),
+        // faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL), // Skipping heavy model
         faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
         faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
         faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
@@ -28,9 +28,9 @@ export const getFaceDescriptor = async (imageElement) => {
 export const matchFaces = (descriptor1, descriptor2) => {
     const distance = faceapi.euclideanDistance(descriptor1, descriptor2);
     console.log("Face Distance:", distance); // Debugging
-    // Threshold usually 0.6. PREVIOUS: 0.65 (Too loose). NEW: 0.5 (Strict).
+    // Threshold usually 0.6. Relaxed to 0.6 for better UX.
     // Lower distance = closer match.
-    return distance < 0.5;
+    return distance < 0.6;
 };
 
 // Enroll Face (Testing Mode)

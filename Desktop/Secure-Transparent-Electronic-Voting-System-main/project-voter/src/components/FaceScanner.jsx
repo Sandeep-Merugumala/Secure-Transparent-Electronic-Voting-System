@@ -87,13 +87,15 @@ const FaceScanner = ({ onScanSuccess, onScanFailure, currentUser, onEnroll, mode
                     } else {
                         // VERIFY MODE
                         if (currentUser && currentUser.faceDescriptor) {
-                            const match = matchFaces(detections.descriptor, currentUser.faceDescriptor);
+                            const distance = faceapi.euclideanDistance(detections.descriptor, currentUser.faceDescriptor);
+                            const match = distance < 0.6;
+
                             if (match) {
-                                setStatus('Face Verified!');
+                                setStatus('Face Verified! (Match: ' + distance.toFixed(2) + ')');
                                 if (onScanSuccess) onScanSuccess();
                                 return; // Stop loop
                             } else {
-                                setStatus('Face Does Not Match Records');
+                                setStatus(`No Match (Dist: ${distance.toFixed(2)} > 0.6)`);
                             }
                         } else {
                             setStatus('Error: No reference data for verification.');
@@ -116,23 +118,44 @@ const FaceScanner = ({ onScanSuccess, onScanFailure, currentUser, onEnroll, mode
 
     return (
         <div style={{ position: 'relative', width: '100%', maxWidth: '500px', margin: '0 auto' }}>
-            <p style={{ textAlign: 'center', fontWeight: 'bold', minHeight: '1.5em', color: status.includes('Success') || status.includes('Captured') ? '#4ade80' : '#60a5fa' }}>
+            <p style={{ textAlign: 'center', fontWeight: 'bold', minHeight: '1.5em', color: status.includes('Success') || status.includes('Verified') ? '#4ade80' : '#60a5fa' }}>
                 {status}
             </p>
-            <div style={{ position: 'relative' }}>
+            <div style={{ position: 'relative', borderRadius: '12px', overflow: 'hidden', border: '2px solid #3b82f6', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}>
                 <video
                     ref={videoRef}
                     autoPlay
                     muted
+                    playsInline
                     onPlay={handleVideoPlay}
                     width="480"
                     height="360"
-                    style={{ borderRadius: '8px', width: '100%' }}
+                    style={{ width: '100%', display: 'block' }}
                 />
                 <canvas
                     ref={canvasRef}
                     style={{ position: 'absolute', top: 0, left: 0 }}
                 />
+                {!isModelLoaded && (
+                    <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>
+                        Loading AI Brain...
+                    </div>
+                )}
+                {/* Visual Scanner Overlay */}
+                <div style={{
+                    position: 'absolute', top: '10%', left: '15%', right: '15%', bottom: '10%',
+                    border: '2px dashed rgba(255, 255, 255, 0.5)', borderRadius: '16px',
+                    pointerEvents: 'none'
+                }}></div>
+                <div style={{
+                    position: 'absolute', top: '0', left: '0', width: '100%', height: '2px',
+                    background: '#00ff00', boxShadow: '0 0 10px #00ff00', opacity: 0.5,
+                    animation: 'scan 2.5s infinite linear'
+                }}></div>
+                <style>{`@keyframes scan { 0% { top: 10%; } 50% { top: 90%; } 100% { top: 10%; } }`}</style>
+            </div>
+            <div style={{ textAlign: 'center', marginTop: '10px' }}>
+                <small style={{ color: '#6b7280' }}>Position your face within the frame</small>
             </div>
         </div>
     );
