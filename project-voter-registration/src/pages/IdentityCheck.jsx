@@ -1,24 +1,55 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRegistration } from '../context/RegistrationContext';
 import ECILayout from '../components/ECILayout';
+import { useFormContext } from '../context/FormContext';
+import { locationData } from '../data/locationData';
 
 const IdentityCheck = () => {
     const navigate = useNavigate();
-    const { formData, updateFormData } = useRegistration();
+    const { formData, updateFormData } = useFormContext();
 
-    // Initialize with context data
-    const [constituencyType, setConstituencyType] = useState('assembly');
-    const [selectedState, setSelectedState] = useState(formData.state || '');
-    const [selectedDistrict, setSelectedDistrict] = useState(formData.district || '');
-    const [selectedConstituency, setSelectedConstituency] = useState(formData.constituency || '');
+    // Initialize local state from global store or defaults
+    const [constituencyType, setConstituencyType] = useState(formData.constituencyType || 'assembly');
+
+    // Derived lists based on selection
+    const [availableDistricts, setAvailableDistricts] = useState([]);
+    const [availableConstituencies, setAvailableConstituencies] = useState([]);
+
+    // Update Districts when State changes
+    useEffect(() => {
+        if (formData.state && locationData[formData.state]) {
+            setAvailableDistricts(Object.keys(locationData[formData.state].districts));
+        } else {
+            setAvailableDistricts([]);
+        }
+    }, [formData.state]);
+
+    // Update Constituencies when District changes
+    useEffect(() => {
+        if (formData.state && formData.district && locationData[formData.state] && locationData[formData.state].districts[formData.district]) {
+            setAvailableConstituencies(locationData[formData.state].districts[formData.district]);
+        } else {
+            setAvailableConstituencies([]);
+        }
+    }, [formData.state, formData.district]);
+
+    // Auto-fill Constituency Number when Constituency changes
+    const handleConstituencyChange = (e) => {
+        const selectedName = e.target.value;
+        updateFormData({ assemblyConstituency: selectedName });
+
+        const selectedConst = availableConstituencies.find(c => c.name === selectedName);
+        if (selectedConst) {
+            updateFormData({ assemblyConstituencyNo: selectedConst.number });
+        } else {
+            updateFormData({ assemblyConstituencyNo: '' });
+        }
+    };
 
     const handleNext = () => {
-        updateFormData({
-            state: selectedState,
-            district: selectedDistrict,
-            constituency: selectedConstituency
-        });
+        // Save current state to global store before navigating
+        updateFormData({ constituencyType });
         navigate('/personal-details');
     };
 
@@ -43,13 +74,16 @@ const IdentityCheck = () => {
                             State <span className="text-red-500">*</span>
                         </label>
                         <select
-                            value={selectedState}
-                            onChange={(e) => setSelectedState(e.target.value)}
-                            className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white">
+                            value={formData.state}
+                            onChange={(e) => {
+                                updateFormData({ state: e.target.value, district: '', assemblyConstituency: '', assemblyConstituencyNo: '' });
+                            }}
+                            className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+                        >
                             <option value="">Select State</option>
-                            <option value="Andhra Pradesh">Andhra Pradesh</option>
-                            <option value="Telangana">Telangana</option>
-                            <option value="Karnataka">Karnataka</option>
+                            {Object.keys(locationData).map((state) => (
+                                <option key={state} value={state}>{state}</option>
+                            ))}
                         </select>
                     </div>
 
@@ -59,13 +93,17 @@ const IdentityCheck = () => {
                             District
                         </label>
                         <select
-                            value={selectedDistrict}
-                            onChange={(e) => setSelectedDistrict(e.target.value)}
-                            className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white">
+                            value={formData.district}
+                            onChange={(e) => {
+                                updateFormData({ district: e.target.value, assemblyConstituency: '', assemblyConstituencyNo: '' });
+                            }}
+                            className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+                            disabled={!formData.state}
+                        >
                             <option value="">Select District</option>
-                            <option value="Chittoor">Chittoor</option>
-                            <option value="Kadapa">Kadapa</option>
-                            <option value="Guntur">Guntur</option>
+                            {availableDistricts.map((dist) => (
+                                <option key={dist} value={dist}>{dist}</option>
+                            ))}
                         </select>
                     </div>
                 </div>
@@ -91,19 +129,23 @@ const IdentityCheck = () => {
                             <input
                                 type="text"
                                 placeholder="No."
+                                value={formData.assemblyConstituencyNo || ''}
+                                readOnly
                                 disabled={constituencyType !== 'assembly'}
-                                className="w-full border border-gray-300 rounded px-3 py-2 text-sm bg-gray-50"
+                                className="w-full border border-gray-300 rounded px-3 py-2 text-sm bg-gray-100 cursor-not-allowed"
                             />
                         </div>
                         <div className="flex-1">
                             <select
-                                value={selectedConstituency}
-                                onChange={(e) => setSelectedConstituency(e.target.value)}
+                                value={formData.assemblyConstituency || ''}
+                                onChange={handleConstituencyChange}
+                                disabled={constituencyType !== 'assembly' || !formData.district}
                                 className="w-full border border-gray-300 rounded px-3 py-2 text-sm bg-white"
                             >
                                 <option value="">Select AC</option>
-                                <option value="Kuppam">Kuppam</option>
-                                <option value="Pulivendula">Pulivendula</option>
+                                {availableConstituencies.map((ac) => (
+                                    <option key={ac.name} value={ac.name}>{ac.name}</option>
+                                ))}
                             </select>
                         </div>
                     </div>
