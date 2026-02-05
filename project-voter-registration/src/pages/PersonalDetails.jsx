@@ -1,30 +1,17 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useRegistration } from '../context/RegistrationContext';
 import ECILayout from '../components/ECILayout';
 import { useFormContext } from '../context/FormContext';
 
 const PersonalDetails = () => {
     const navigate = useNavigate();
-    const { formData, updateFormData } = useRegistration();
+    const { formData, updateFormData, handleFileChange } = useFormContext();
 
-    // Form Local State (initialized from context)
-    const [firstName, setFirstName] = useState(formData.name ? formData.name.split(' ')[0] : '');
-    const [surname, setSurname] = useState(formData.name && formData.name.split(' ').length > 1 ? formData.name.split(' ').slice(1).join(' ') : '');
+    // Handlers
+    // handleFileChange is now imported from context
 
     const handleNext = () => {
-        const fullName = `${firstName} ${surname}`.trim();
-        updateFormData({ name: fullName });
         navigate('/relatives-details');
-    };
-
-    // File Upload State
-    const [selectedFile, setSelectedFile] = useState(null);
-
-    const handleFileChange = (e) => {
-        if (e.target.files && e.target.files[0]) {
-            setSelectedFile(e.target.files[0]);
-        }
     };
 
     return (

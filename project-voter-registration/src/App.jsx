@@ -23,7 +23,7 @@ import { FormProvider } from './context/FormContext';
 function App() {
   return (
     <Router>
-      <RegistrationProvider>
+      <FormProvider>
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/dashboard" element={<Dashboard />} />
@@ -43,7 +43,7 @@ function App() {
           <Route path="/face-enroll" element={<FaceEnrollment />} />
           <Route path="/success" element={<Success />} />
         </Routes>
-      </RegistrationProvider>
+      </FormProvider>
     </Router>
   );
 }

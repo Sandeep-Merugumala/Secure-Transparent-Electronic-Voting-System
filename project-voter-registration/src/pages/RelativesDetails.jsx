@@ -6,11 +6,7 @@ import { useFormContext } from '../context/FormContext';
 
 const RelativesDetails = () => {
     const navigate = useNavigate();
-    const { formData, updateFormData } = useRegistration();
-
-    const [relationType, setRelationType] = useState(formData.relativeType || '');
-    const [relativeName, setRelativeName] = useState(formData.relativeName ? formData.relativeName.split(' ')[0] : '');
-    const [relativeSurname, setRelativeSurname] = useState(formData.relativeName && formData.relativeName.split(' ').length > 1 ? formData.relativeName.split(' ').slice(1).join(' ') : '');
+    const { formData, updateFormData } = useFormContext();
 
     return (
         <ECILayout activeStep="C">
@@ -86,8 +82,8 @@ const RelativesDetails = () => {
                     <button
                         type="button"
                         onClick={() => {
-                            const fullRelativeName = `${relativeName} ${relativeSurname}`.trim();
-                            updateFormData({ relativeName: fullRelativeName, relativeType: relationType });
+                            const fullRelativeName = `${formData.relativeName} ${formData.relativeSurname}`.trim();
+                            updateFormData({ relativeName: fullRelativeName, relativeType: formData.relationType });
                             navigate('/contact-details');
                         }}
                         className="px-6 py-2 bg-blue-400 text-white font-medium text-sm rounded hover:bg-blue-500 shadow-sm transition-colors"

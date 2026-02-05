@@ -21,25 +21,8 @@ const TransliterationInput = ({ label, value, onChange, required = false }) => (
 
 const PresentAddressDetails = () => {
     const navigate = useNavigate();
-    const { formData, updateFormData } = useRegistration();
+    const { formData, updateFormData, handleFileChange } = useFormContext();
 
-    // Address State (parse from single address string or keep separate if needed - assuming simple string for now or individual fields if context supports it)
-    // For now, let's just store individual fields in context or a big address object.
-    // Let's assume we store the "address" as a concatenated string for the backend, but we can store components here if we want better UX.
-    // But since backend expects 'address', we'll reconstruct it.
-
-    // BETTER: Let's assume we just save the full address string to context 'address' for now, 
-    // OR, better, let's keep local state and save the formatted address on "Next".
-    const [addressData, setAddressData] = useState({
-        houseNo: '',
-        streetClass: '',
-        village: '',
-        postOffice: '',
-        pinCode: '',
-        tehsil: '',
-        district: formData.district || '',
-        state: formData.state || ''
-    });
 
 
     return (
@@ -249,7 +232,7 @@ const PresentAddressDetails = () => {
                         type="button"
                         onClick={() => {
                             // Construct full address string
-                            const fullAddress = `${addressData.houseNo}, ${addressData.streetClass}, ${addressData.village}, ${addressData.postOffice}, PIN: ${addressData.pinCode}, ${addressData.tehsil}, ${addressData.district}, ${addressData.state}`;
+                            const fullAddress = `${formData.houseNo}, ${formData.streetClass}, ${formData.village}, ${formData.postOffice}, PIN: ${formData.pinCode}, ${formData.tehsil}, ${formData.addressDistrict}, ${formData.addressState}`;
                             updateFormData({ address: fullAddress });
                             navigate('/disability-details');
                         }}

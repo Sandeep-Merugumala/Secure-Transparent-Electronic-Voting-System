@@ -1,18 +1,12 @@
-import React, { useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useRegistration } from '../context/RegistrationContext';
-import FaceScanner from '../components/FaceScanner';
-import axios from 'axios';
+import Webcam from 'react-webcam';
+import * as faceapi from 'face-api.js';
+import { useFormContext } from '../context/FormContext';
 import ECILayout from '../components/ECILayout';
 
 const FaceEnrollment = () => {
-    // const { formData } = useRegistration();
-    // Fallback if accessed directly without data (optional, but good for safety)
-    const state = {
-        aadhaar: 'TEST_AADHAAR_999',
-        name: 'Test Applicant',
-        constituency: 'Test Constituency'
-    };
+    const webcamRef = useRef(null);
     const navigate = useNavigate();
     const { formData, updateFormData } = useFormContext();
     const [modelLoaded, setModelLoaded] = useState(false);
@@ -31,6 +25,19 @@ const FaceEnrollment = () => {
                     faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
                     faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
                 ]);
+                setMessage("Warming up Neural Engines...");
+
+                try {
+                    // Warmup: Run a dummy detection to initialize shaders
+                    const dummyCanvas = document.createElement('canvas');
+                    dummyCanvas.width = 320;
+                    dummyCanvas.height = 240;
+                    // We use the full pipeline here to ensure everything is loaded, but ignore result
+                    await faceapi.detectSingleFace(dummyCanvas, new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks().withFaceDescriptor();
+                } catch (warmupErr) {
+                    console.warn("Warmup failed (non-fatal):", warmupErr);
+                }
+
                 setModelLoaded(true);
                 setGuidance("Align your face within the frame");
                 setMessage("Ready to Scan");
@@ -50,27 +57,19 @@ const FaceEnrollment = () => {
         setMessage("Analyzing biometric features...");
 
         try {
-            const response = await axios.post('http://localhost:8081/api/registration/submit', {
-                ...formData, // <--- Submit ALL collected data
-                faceDescriptor: faceDescriptor
-            });
+            const videoEl = webcamRef.current.video;
 
-            if (response.data.success) {
-                navigate('/success', {
-                    state: {
-                        applicationId: response.data.applicationId,
-                        name: state.name
-                    }
-                });
+            if (videoEl.readyState !== 4) {
+                throw new Error("Camera stream unstable");
             }
 
             // Add a timeout to prevent infinite hanging
-            const detectionPromise = faceapi.detectSingleFace(videoEl, new faceapi.TinyFaceDetectorOptions())
+            const detectionPromise = faceapi.detectSingleFace(videoEl, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 }))
                 .withFaceLandmarks()
                 .withFaceDescriptor();
 
             const timeoutPromise = new Promise((_, reject) =>
-                setTimeout(() => reject(new Error("Detection timed out")), 5000)
+                setTimeout(() => reject(new Error("Detection timed out - Please move closer or check lighting")), 30000)
             );
 
             const detection = await Promise.race([detectionPromise, timeoutPromise]);
@@ -87,7 +86,7 @@ const FaceEnrollment = () => {
             const descriptorArray = Array.from(detection.descriptor);
             updateFormData({ faceDescriptor: descriptorArray });
 
-            navigate('/preview');
+            navigate('/success');
 
         } catch (err) {
             console.error("Capture Error:", err);
@@ -117,30 +116,25 @@ const FaceEnrollment = () => {
                         {error || (detecting ? "Scanning..." : guidance)}
                     </div>
 
-                    <div className="w-full max-w-lg">
-                        {submitting ? (
-                            <div className="flex flex-col items-center justify-center p-12 bg-gray-50 rounded-xl border border-dashed border-gray-300">
-                                <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mb-4"></div>
-                                <p className="text-sm font-semibold text-gray-700">Submitting Application...</p>
-                            </div>
+                    <div className="relative border-4 border-gray-900 rounded-2xl overflow-hidden shadow-2xl w-[400px] h-[300px] bg-black">
+                        {modelLoaded ? (
+                            <Webcam
+                                audio={false}
+                                ref={webcamRef}
+                                screenshotFormat="image/jpeg"
+                                className="w-full h-full object-cover transform scale-x-[-1]" // Mirror effect
+                                videoConstraints={{ facingMode: "user" }}
+                                onUserMediaError={() => setError("Camera access denied")}
+                            />
                         ) : (
-                            modelLoaded ? (
-                                <div className="border border-gray-300 p-2 rounded shadow-sm bg-white">
-                                    <FaceScanner
-                                        mode="enroll"
-                                        onEnroll={handleEnrollment}
-                                        onScanFailure={(err) => setError(err.message)}
-                                    />
-                                </div>
-                            ) : (
-                                <div className="flex flex-col items-center justify-center h-full text-gray-400 space-y-4">
-                                    <svg className="animate-spin h-8 w-8 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                    </svg>
-                                    <p>Loading Neural Engines...</p>
-                                </div>
-                            ))}
+                            <div className="flex flex-col items-center justify-center h-full text-gray-400 space-y-4">
+                                <svg className="animate-spin h-8 w-8 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                                <p>Loading Neural Engines...</p>
+                            </div>
+                        )}
 
                         {/* Face Guide Overlay */}
                         <div className="absolute inset-0 pointer-events-none">
@@ -162,9 +156,41 @@ const FaceEnrollment = () => {
                     </div>
                 </div>
 
-                <p className="mt-8 text-xs text-gray-400 max-w-md text-center">
-                    Note: Your face data is securely encrypted. Your application will be verified by an Election Officer before approval.
-                </p>
+                {/* Controls */}
+                <div className="mt-8 flex gap-6">
+                    <button
+                        onClick={() => navigate('/captcha-details')}
+                        className="px-6 py-3 bg-white text-gray-700 font-bold rounded-xl shadow-sm border border-gray-200 hover:bg-gray-50 hover:shadow-md transition-all"
+                    >
+                        Back
+                    </button>
+                    <button
+                        onClick={captureAndRegister}
+                        disabled={!modelLoaded || detecting}
+                        className={`flex items-center gap-2 px-10 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold rounded-xl shadow-lg hover:shadow-xl hover:scale-105 transition-all text-lg ${(!modelLoaded || detecting) ? 'opacity-50 cursor-not-allowed grayscale' : ''
+                            }`}
+                    >
+                        {detecting ? (
+                            <>Processing...</>
+                        ) : (
+                            <>
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fillRule="evenodd" d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clipRule="evenodd" />
+                                </svg>
+                                Perform Scan
+                            </>
+                        )}
+                    </button>
+                </div>
+
+                {/* CSS Animation for Scanner */}
+                <style>{`
+                    @keyframes scan {
+                        0% { top: 10%; opacity: 0; }
+                        50% { opacity: 1; }
+                        100% { top: 90%; opacity: 0; }
+                    }
+                `}</style>
             </div>
         </ECILayout>
     );
