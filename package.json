@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "backend": "cd backend-api && node index.js",
+    "backend": "cd backend-api && npm run dev",
     "admin": "cd project-election-admin && npm run dev",
     "voter": "cd project-voter && npm run dev",
     "observer": "cd project-observer && npm run dev",
