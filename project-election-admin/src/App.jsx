@@ -4,6 +4,7 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
 import Dashboard from './pages/Dashboard';
+import Tally from './pages/Tally';
 
 const PrivateRoute = ({ children }) => {
   const isAdmin = localStorage.getItem('admin_token');
@@ -22,6 +23,14 @@ const App = () => {
           element={
             <PrivateRoute>
               <Dashboard />
+            </PrivateRoute>
+          }
+        />
+        <Route
+          path="/tally"
+          element={
+            <PrivateRoute>
+              <Tally />
             </PrivateRoute>
           }
         />
