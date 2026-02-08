@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRegistration } from '../context/RegistrationContext';
 import ECILayout from '../components/ECILayout';
 import { useFormContext } from '../context/FormContext';
-import { locationData } from '../data/locationData';
+
 
 const TransliterationInput = ({ label, value, onChange, required = false }) => (
     <div className="space-y-3">
@@ -21,25 +21,22 @@ const TransliterationInput = ({ label, value, onChange, required = false }) => (
 
 const PresentAddressDetails = () => {
     const navigate = useNavigate();
-    const { formData, updateFormData } = useRegistration();
+    const { formData, updateFormData, handleFileChange } = useFormContext();
+    const [locationData, setLocationData] = useState({});
 
-    // Address State (parse from single address string or keep separate if needed - assuming simple string for now or individual fields if context supports it)
-    // For now, let's just store individual fields in context or a big address object.
-    // Let's assume we store the "address" as a concatenated string for the backend, but we can store components here if we want better UX.
-    // But since backend expects 'address', we'll reconstruct it.
+    useEffect(() => {
+        const loadData = async () => {
+            try {
+                const { fetchLocationData } = await import('../utils/api');
+                const data = await fetchLocationData();
+                setLocationData(data);
+            } catch (e) {
+                console.error("Failed to load location data", e);
+            }
+        };
+        loadData();
+    }, []);
 
-    // BETTER: Let's assume we just save the full address string to context 'address' for now, 
-    // OR, better, let's keep local state and save the formatted address on "Next".
-    const [addressData, setAddressData] = useState({
-        houseNo: '',
-        streetClass: '',
-        village: '',
-        postOffice: '',
-        pinCode: '',
-        tehsil: '',
-        district: formData.district || '',
-        state: formData.state || ''
-    });
 
 
     return (
@@ -249,7 +246,7 @@ const PresentAddressDetails = () => {
                         type="button"
                         onClick={() => {
                             // Construct full address string
-                            const fullAddress = `${addressData.houseNo}, ${addressData.streetClass}, ${addressData.village}, ${addressData.postOffice}, PIN: ${addressData.pinCode}, ${addressData.tehsil}, ${addressData.district}, ${addressData.state}`;
+                            const fullAddress = `${formData.houseNo}, ${formData.streetClass}, ${formData.village}, ${formData.postOffice}, PIN: ${formData.pinCode}, ${formData.tehsil}, ${formData.addressDistrict}, ${formData.addressState}`;
                             updateFormData({ address: fullAddress });
                             navigate('/disability-details');
                         }}

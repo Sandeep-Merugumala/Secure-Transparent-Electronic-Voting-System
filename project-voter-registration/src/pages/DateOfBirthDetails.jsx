@@ -6,19 +6,7 @@ import { useFormContext } from '../context/FormContext';
 
 const DateOfBirthDetails = () => {
     const navigate = useNavigate();
-    const { formData, updateFormData } = useRegistration();
-
-    const [dob, setDob] = useState(formData.dob || '');
-    const [documentType, setDocumentType] = useState('proof'); // 'proof' or 'other'
-    const [selectedDoc, setSelectedDoc] = useState('');
-    const [otherDocSpec, setOtherDocSpec] = useState('');
-    const [selectedFile, setSelectedFile] = useState(null);
-
-    const handleFileChange = (e) => {
-        if (e.target.files && e.target.files[0]) {
-            setSelectedFile(e.target.files[0]);
-        }
-    };
+    const { formData, updateFormData, handleFileChange } = useFormContext();
 
     return (
         <ECILayout activeStep="G">
@@ -142,7 +130,7 @@ const DateOfBirthDetails = () => {
                     <button
                         type="button"
                         onClick={() => {
-                            updateFormData({ dob: dob });
+                            updateFormData({ dob: formData.dob });
                             navigate('/present-address-details');
                         }}
                         className="px-6 py-2 bg-blue-400 text-white font-medium text-sm rounded hover:bg-blue-500 shadow-sm transition-colors"
