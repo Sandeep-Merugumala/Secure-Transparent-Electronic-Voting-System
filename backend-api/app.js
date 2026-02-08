@@ -12,12 +12,12 @@ app.use(express.json({ limit: '50mb' }));
 const { findVoterById, updateVoterFace, createVoter, saveRegistrationDetails, incrementRetry, lockAccount, resetLocks, getAllVoters } = require('./models/Voter');
 const { createLog, getAllLogs } = require('./models/Log');
 
-const { getCandidatesByConstituency, getCandidatesByMetadata } = require('./models/Candidate');
+const { getCandidatesByConstituency, getCandidatesByMetadata, createCandidate } = require('./models/Candidate');
 const { findObserverByUsername } = require('./models/Observer');
 const { castVote, getTurnoutStats, getPublicLedger, getAllVotes } = require('./models/Vote');
 
-// NEW MODELS
 const { findAdminByUsername, findAdminByEmail, createAdmin, storeOtp, verifyOtp, updateAdminPassword, getAllAdmins, updateAdmin, deleteAdmin } = require('./models/Admin');
+const { findSysAdminByUsername, createSysAdmin } = require('./models/SysAdmin');
 const { sendOtpEmail } = require('./services/emailService');
 const { getElectionStatus, updateElectionPhase, toggleKillSwitch } = require('./models/Election');
 const { addConstituency, getAllConstituencies } = require('./models/Constituency');
@@ -345,10 +345,30 @@ app.post('/api/constituency', async (req, res) => {
 });
 
 // Add Candidate
+// Add Candidate
 app.post('/api/candidate', async (req, res) => {
-    // Not implemented yet in Candidate Model
-    // await addCandidate(req.body);
-    res.json({ message: 'Candidate added successfully (Mock)' });
+    try {
+        const { name, party, constituency, symbol } = req.body;
+        // Basic validation
+        if (!name || !constituency || !symbol) {
+            return res.status(400).json({ error: 'Name, Constituency, and Symbol are required' });
+        }
+
+        // Use createCandidate from model
+        // Passing null for photo_url as it's not currently sent by frontend
+        await createCandidate({
+            name,
+            party,
+            constituency,
+            symbol,
+            photo_url: null
+        });
+
+        res.status(201).json({ message: 'Candidate added successfully' });
+    } catch (err) {
+        console.error("Error adding candidate:", err);
+        res.status(500).json({ error: 'Failed to add candidate' });
+    }
 });
 
 // Register Voter (with Face Data) - Admin/Legacy
@@ -488,8 +508,8 @@ app.post('/api/registration/submit', async (req, res) => {
 app.get('/api/application/status/:referenceId', async (req, res) => {
     const { referenceId } = req.params;
     try {
-        const { findVoterByReferenceId } = require('./models/Voter'); // lazy import or move top
-        const voter = await findVoterByReferenceId(referenceId);
+        const { findRegistrationByReferenceId } = require('./models/Voter'); // lazy import or move top
+        const voter = await findRegistrationByReferenceId(referenceId);
 
         if (!voter) {
             return res.status(404).json({ error: 'Application not found' });
@@ -664,24 +684,90 @@ app.post('/api/login', async (req, res) => {
     res.json({ success: true });
 });
 
-// Vote Route
-app.post('/api/vote', async (req, res) => {
-    const { voterId, candidateId, constituency } = req.body;
+const BlindSignature = require('./utils/BlindSignature');
 
-    // Check Election Status First
+// Generate Keys on Startup (or load from DB/File in prod)
+BlindSignature.generateKeys();
+
+// Endpoint to get Blind Signature Public Key
+app.get('/api/blind-signature/keys', (req, res) => {
+    const key = BlindSignature.getKey();
+    if (key) {
+        res.json({ n: key.n, e: key.e });
+    } else {
+        res.status(500).json({ error: 'Keys not initialized' });
+    }
+});
+
+// Issue Blind Signature (Authorized)
+// Expects: { blinded_token, voterId }
+app.post('/api/blind-sign', async (req, res) => {
+    const { blinded_token, voterId } = req.body;
+
+    // 1. Verify Voter (Ensure they are eligible and haven't signed yet)
+    // In real app, check DB 'is_token_issued' flag.
+    const voter = await findVoterById(voterId);
+    if (!voter) return res.status(404).json({ error: 'Voter not found' });
+
+    // Check if already issued (Prevent Double Issuance)
+    const { checkTokenIssued, markTokenIssued } = require('./models/Voter');
+    const hasIssued = await checkTokenIssued(voterId);
+    if (hasIssued) return res.status(403).json({ error: 'Voting Token already issued to this user.' });
+
+    try {
+        // 2. Sign the Blinded Token
+        const signature = BlindSignature.blindSign(blinded_token);
+
+        // 3. Mark as Issued (Important!)
+        await markTokenIssued(voterId);
+
+        res.json({ signature });
+    } catch (err) {
+        console.error("Blind Signing Error:", err);
+        res.status(500).json({ error: 'Signing failed' });
+    }
+});
+
+// Vote Route (Anonymous with Real Blind Signature)
+app.post('/api/vote', async (req, res) => {
+    const { vote, auth_token, signature, constituency } = req.body;
+
+    // Check Election Status
     const status = await getElectionStatus();
     if (status.phase !== 'LIVE' || status.is_kill_switch_active) {
         return res.status(403).json({ error: 'Election is not live or has been suspended.' });
     }
 
+    // 1. Verify Blind Token Signature
+    if (!auth_token || !signature) {
+        return res.status(401).json({ error: 'Unauthorized: Missing Token or Signature' });
+    }
+
     try {
-        const result = await castVote(voterId, candidateId, constituency);
+        // Verify: s^e % n == token
+        // Important: auth_token is the UNBLINDED message (BigInt string)
+        const isValid = BlindSignature.verify(auth_token, signature);
+
+        if (!isValid) {
+            return res.status(401).json({ error: 'Invalid Blind Signature' });
+        }
+
+        // 2. Anonymize Voter ID (Hash the token to prevent double voting)
+        const anonymousId = require('crypto').createHash('sha256').update(auth_token).digest('hex');
+
+        // 3. Cast Vote
+        const result = await castVote(anonymousId, vote, constituency);
         if (result.success) {
             res.json({ success: true, transactionHash: result.transactionHash });
         } else {
             res.status(400).json({ error: result.error });
         }
     } catch (err) {
+        console.error("Voting Error:", err);
+        // Handle Unique Constraint Violation (Double Voting)
+        if (err.code === '23505') { // Postgres unique_violation for unique_voter_id
+            return res.status(403).json({ error: 'Duplicate Vote: This token has already been used.' });
+        }
         res.status(500).json({ error: 'Voting failed' });
     }
 });
@@ -1000,6 +1086,48 @@ app.post('/api/admin/recovery/approve', async (req, res) => {
         res.json({ success: true, message: 'Recovery Request Approved. User can now login.' });
     } catch (err) {
         res.status(500).json({ error: 'Approval Failed' });
+    }
+});
+
+// ==========================================
+// SYS-ADMIN AUTHENTICATION (Distinct from Election Admin)
+// ==========================================
+
+app.post('/api/sys-admin/login', async (req, res) => {
+    const { username, password } = req.body;
+    try {
+        const admin = await findSysAdminByUsername(username);
+        if (!admin || admin.password !== password) {
+            return res.status(401).json({ error: 'Invalid credentials' });
+        }
+
+        res.json({
+            success: true,
+            admin: {
+                id: admin.id,
+                username: admin.username,
+                full_name: admin.full_name,
+                role: 'SYS_ADMIN'
+            }
+        });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Login failed' });
+    }
+});
+
+app.post('/api/sys-admin/register', async (req, res) => {
+    const { username, password, fullName, email } = req.body;
+    try {
+        if (!username || !password) return res.status(400).json({ error: 'Username/Password required' });
+
+        const existing = await findSysAdminByUsername(username);
+        if (existing) return res.status(400).json({ error: 'Username taken' });
+
+        await createSysAdmin(fullName, email, username, password);
+        res.json({ success: true, message: 'SysAdmin Registered' });
+    } catch (err) {
+        res.status(500).json({ error: 'Registration failed' });
     }
 });
 
