@@ -2,8 +2,8 @@ const app = require('./app');
 require('dotenv').config();
 
 const { checkDbConnection } = require('./config/db');
-const { createVoterTable, createRegistrationTable } = require('./models/Voter');
-const { createLogTable, createLog } = require('./models/Log');
+const { createVoterTable, createRegistrationTable, findVoterById, updateVoterFace, createVoter, saveRegistrationDetails } = require('./models/Voter');
+const { createLogTable, createLog, getAllLogs } = require('./models/Log');
 
 const { createCandidateTable } = require('./models/Candidate');
 const { createObserverTable, createObserver } = require('./models/Observer');
