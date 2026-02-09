@@ -116,8 +116,9 @@ const Login = () => {
 
                     <form onSubmit={handleLogin}>
                         <div style={{ marginBottom: '1rem' }}>
-                            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600, fontSize: '0.9rem' }}>Username</label>
+                            <label htmlFor="username" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600, fontSize: '0.9rem' }}>Username</label>
                             <input
+                                id="username"
                                 type="text"
                                 value={username}
                                 onChange={e => setUsername(e.target.value)}
@@ -130,8 +131,9 @@ const Login = () => {
                         </div>
 
                         <div style={{ marginBottom: '1.5rem', position: 'relative' }}>
-                            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600, fontSize: '0.9rem' }}>Password</label>
+                            <label htmlFor="password" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600, fontSize: '0.9rem' }}>Password</label>
                             <input
+                                id="password"
                                 type={showPassword ? "text" : "password"}
                                 value={password}
                                 onChange={e => setPassword(e.target.value)}

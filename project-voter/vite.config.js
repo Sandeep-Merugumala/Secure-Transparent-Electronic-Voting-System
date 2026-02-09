@@ -7,5 +7,10 @@ export default defineConfig({
   plugins: [react(), basicSsl()],
   server: {
     host: true
+  },
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: './src/test/setup.js',
   }
 })

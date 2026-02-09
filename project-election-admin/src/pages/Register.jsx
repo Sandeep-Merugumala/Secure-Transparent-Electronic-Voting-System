@@ -168,8 +168,9 @@ const Register = () => {
 
                     <form onSubmit={handleSubmit}>
                         <div style={{ marginBottom: '1rem' }}>
-                            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600, fontSize: '0.9rem' }}>Full Name</label>
+                            <label htmlFor="fullName" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600, fontSize: '0.9rem' }}>Full Name</label>
                             <input
+                                id="fullName"
                                 type="text"
                                 name="fullName"
                                 value={formData.fullName}
@@ -184,8 +185,9 @@ const Register = () => {
                         </div>
 
                         <div style={{ marginBottom: '1rem' }}>
-                            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600, fontSize: '0.9rem' }}>Email Address</label>
+                            <label htmlFor="email" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600, fontSize: '0.9rem' }}>Email Address</label>
                             <input
+                                id="email"
                                 type="email"
                                 name="email"
                                 value={formData.email}
@@ -200,8 +202,9 @@ const Register = () => {
                         </div>
 
                         <div style={{ marginBottom: '1rem' }}>
-                            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600, fontSize: '0.9rem' }}>Username</label>
+                            <label htmlFor="username" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600, fontSize: '0.9rem' }}>Username</label>
                             <input
+                                id="username"
                                 type="text"
                                 name="username"
                                 value={formData.username}
@@ -216,8 +219,9 @@ const Register = () => {
                         </div>
 
                         <div style={{ marginBottom: '1rem', position: 'relative' }}>
-                            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600, fontSize: '0.9rem' }}>Password</label>
+                            <label htmlFor="password" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600, fontSize: '0.9rem' }}>Password</label>
                             <input
+                                id="password"
                                 type={showPassword ? "text" : "password"}
                                 name="password"
                                 value={formData.password}
@@ -250,8 +254,9 @@ const Register = () => {
                         </div>
 
                         <div style={{ marginBottom: '1.5rem', position: 'relative' }}>
-                            <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600, fontSize: '0.9rem' }}>Confirm Password</label>
+                            <label htmlFor="confirmPassword" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600, fontSize: '0.9rem' }}>Confirm Password</label>
                             <input
+                                id="confirmPassword"
                                 type={showConfirmPassword ? "text" : "password"}
                                 name="confirmPassword"
                                 value={formData.confirmPassword}
