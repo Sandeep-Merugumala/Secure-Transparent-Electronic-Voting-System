@@ -1,25 +1,56 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import DashboardLayout from './layouts/DashboardLayout';
 import Dashboard from './pages/Dashboard';
-import Candidate from './pages/Candidate';
+import Login from './pages/Login';
+import ForgotPassword from './pages/ForgotPassword';
+
+// System Admin Pages
+import UserIntegrity from './pages/UserIntegrity';
+import AdminManagement from './pages/AdminManagement';
+import SystemHealth from './pages/SystemHealth';
+import AuditLogs from './pages/AuditLogs';
+import Settings from './pages/Settings';
+
+// Protected Route Component
+const ProtectedRoute = () => {
+  const user = localStorage.getItem('adminUser');
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+  return <Outlet />;
+};
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<DashboardLayout />}>
-          <Route index element={<Dashboard />} />
-          <Route path="candidate" element={<Candidate />} />
-          <Route path="candidates" element={<Candidate />} /> {/* Handle both plural/singular */}
-          {/* Add more routes here as needed */}
-          <Route path="users" element={<div className="p-4">User Management Module</div>} />
-          <Route path="settings" element={<div className="p-4">Settings Module</div>} />
-          {/* Fallback */}
-          <Route path="*" element={<Navigate to="/" replace />} />
+        {/* Public Routes */}
+        <Route path="/login" element={<Login />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+
+        {/* Protected Routes */}
+        <Route element={<ProtectedRoute />}>
+          <Route path="/" element={<DashboardLayout />}>
+            <Route index element={<Dashboard />} />
+
+            {/* Access Control */}
+            <Route path="users" element={<UserIntegrity />} />
+            <Route path="admins" element={<AdminManagement />} />
+
+            {/* Monitoring */}
+            <Route path="health" element={<SystemHealth />} />
+            <Route path="audit-logs" element={<AuditLogs />} />
+
+            {/* Configuration */}
+            <Route path="settings" element={<Settings />} />
+          </Route>
         </Route>
+
+        {/* Fallback */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   )
 }
 
-export default App
+export default App;
