@@ -10,10 +10,9 @@ const seedVoters = async () => {
         await checkDbConnection();
         console.log("Connected to DB.");
 
-        // FIX: Added CASCADE to handle tables that reference 'voters'
-        // This clears 'voter_registrations' automatically so 'voters' can be cleared
+        // Clear existing voters
         await pool.query('TRUNCATE TABLE voters RESTART IDENTITY CASCADE');
-        console.log("Cleared old voters and dependent registration records.");
+        console.log("Cleared old voters.");
 
         // Create table just in case it was dropped or doesn't exist
         await createVoterTable();
