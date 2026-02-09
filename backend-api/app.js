@@ -25,7 +25,9 @@ const { addConstituency, getAllConstituencies } = require('./models/Constituency
 const { findCitizen } = require('./models/ElectoralRoll');
 const { createRecoveryRequest, getRecoveryRequest, updateRecoveryStatus, getAllRecoveryRequests } = require('./models/RecoveryRequest');
 const { loadOrGenerateKeys, getPublicKey, getPrivateKey } = require('./utils/encryption_keys');
-
+const { checkIpVelocity, logFraudSignal } = require('./utils/fraudEngine');
+const MempoolService = require('./services/MempoolService');
+const BlindSignature = require('./utils/BlindSignature');
 
 // Load keys on start
 loadOrGenerateKeys().catch(err => console.error("Failed to load election keys:", err));
@@ -767,8 +769,6 @@ app.post('/api/login', async (req, res) => {
     res.json({ success: true });
 });
 
-const BlindSignature = require('./utils/BlindSignature');
-
 // Generate Keys on Startup (or load from DB/File in prod)
 BlindSignature.generateKeys();
 
@@ -835,6 +835,13 @@ app.post('/api/vote', async (req, res) => {
             return res.status(401).json({ error: 'Invalid Blind Signature' });
         }
 
+        // --- EPIC 3: Blockchain Shadowing ---
+        // Add to Mempool silently. Does not affect main flow.
+        const sourceIp = req.ip || req.connection.remoteAddress;
+        MempoolService.add({ vote, auth_token, signature, constituency }, sourceIp)
+            .catch(err => console.error("[Epic3] Mempool shadow failed:", err));
+
+        // --- ORIGINAL BUSINESS LOGIC (Constraint: Do NOT modify) ---
         // 2. Anonymize Voter ID (Hash the token to prevent double voting)
         const anonymousId = require('crypto').createHash('sha256').update(auth_token).digest('hex');
 
