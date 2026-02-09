@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Users, Vote, AlertTriangle, Radio, TrendingUp, Building2, UserCheck, ArrowUp, Activity, Shield, Clock, Database, Server, CheckCircle } from 'lucide-react';
+import { Users, Vote, AlertTriangle, Radio, TrendingUp, Building2, UserCheck, ArrowUp, Activity, Shield, Database, Server, CheckCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import LifecycleController from '../components/LifecycleController';
 
 const Widget = ({ title, value, icon, color, subtext, onClick, isAlert }) => (
     <div
@@ -44,6 +45,7 @@ const Dashboard = () => {
     });
     const [loading, setLoading] = useState(true);
     const [recentLogs, setRecentLogs] = useState([]);
+    const [alerts, setAlerts] = useState([]);
     const [error, setError] = useState(null);
     const [debugInfo, setDebugInfo] = useState("");
 
@@ -109,30 +111,6 @@ const Dashboard = () => {
         }
     };
 
-    // Alert state definition was missing in previous snippet? Checking history.
-    // Wait, in step 640 view_file: const [alerts, setAlerts] = useState([]); WAS present at line 17.
-    // But in the replacement/refactor (step 660), I might have lost it? 
-    // Step 660 modifies fetchDashboardData but doesn't show useState section.
-    // Step 701 view_file shows line 17: const [error, setError] = useState(null); 
-    // Wait... look at lines 15-18 in Step 701:
-    // 15: const [loading, setLoading] = useState(true);
-    // 16: const [recentLogs, setRecentLogs] = useState([]);
-    // 17: const [error, setError] = useState(null);
-    // 18: const [debugInfo, setDebugInfo] = useState("");
-    // WHERE IS [alerts, setAlerts]? 
-    // It seems "alerts" state was accidentally removed when I added "error" state in Step 660 or confused the diff.
-    // The previous state was:
-    // const [recentLogs, setRecentLogs] = useState([]);
-    // const [alerts, setAlerts] = useState([]);
-    // Step 660 diff:
-    // - const [alerts, setAlerts] = useState([]);
-    // + const [error, setError] = useState(null);
-    // + const [debugInfo, setDebugInfo] = useState("");
-    //
-    // CRITICAL FINDING: I DELETED `alerts` state! This caused another ReferenceError crash in the JSX where `alerts.length` is accessed.
-
-    const [alerts, setAlerts] = useState([]); // Restoring this!
-
     return (
         <div className="space-y-6 font-sans">
             {/* Header Section */}
@@ -147,6 +125,8 @@ const Dashboard = () => {
                         <span>System Status: OPERATIONAL</span>
                     </div>
                 </div>
+
+                <LifecycleController />
 
                 {error && (
                     <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-4">
