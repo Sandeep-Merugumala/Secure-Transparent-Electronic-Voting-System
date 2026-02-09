@@ -343,10 +343,12 @@ const findVoterByEmail = async (email) => {
 
 // --- VOTER AUTHENTICATION (Login) ---
 
-// Create Voter Auth Table (Pre-registration)
-const createVoterAuthTable = async () => {
+// --- VOTER REGISTRATION AUTH (Sign Up Credentials) ---
+
+// Create Voter Registration Auth Table
+const createVoterRegistrationAuthTable = async () => {
     const query = `
-    CREATE TABLE IF NOT EXISTS voter_auth(
+    CREATE TABLE IF NOT EXISTS voter_registration_auth(
         id SERIAL PRIMARY KEY,
         mobile VARCHAR(15) UNIQUE NOT NULL,
         email VARCHAR(100) UNIQUE,
@@ -357,31 +359,38 @@ const createVoterAuthTable = async () => {
     await pool.query(query);
 };
 
-// Voter Auth Functions
-const createVoterAuth = async (fullName, mobile, email, password) => {
+// Create Voter Auth Record
+const createVoterRegistrationAuth = async (fullName, mobile, email, password) => {
+    const crypto = require('crypto');
+    // Simple hash for now (In prod, use bcrypt or argon2)
+    const hash = crypto.createHash('sha256').update(password).digest('hex');
+
     const query = `
-        INSERT INTO voter_auth(full_name, mobile, email, password_hash)
-VALUES($1, $2, $3, $4)
-RETURNING * `;
-    const { rows } = await pool.query(query, [fullName, mobile, email, password]);
+        INSERT INTO voter_registration_auth(full_name, mobile, email, password_hash)
+        VALUES($1, $2, $3, $4)
+        RETURNING *
+    `;
+    const { rows } = await pool.query(query, [fullName, mobile, email, hash]);
     return rows[0];
 };
 
 const findVoterAuthByMobile = async (mobile) => {
-    const query = 'SELECT * FROM voter_auth WHERE mobile = $1';
+    const query = 'SELECT * FROM voter_registration_auth WHERE mobile = $1';
     const { rows } = await pool.query(query, [mobile]);
     return rows[0];
 };
 
 const findVoterAuthByEmail = async (email) => {
-    const query = 'SELECT * FROM voter_auth WHERE email = $1';
+    const query = 'SELECT * FROM voter_registration_auth WHERE email = $1';
     const { rows } = await pool.query(query, [email]);
     return rows[0];
 };
 
 const updateVoterPassword = async (email, newPassword) => {
-    const query = 'UPDATE voter_auth SET password_hash = $1 WHERE email = $2';
-    await pool.query(query, [newPassword, email]);
+    const crypto = require('crypto');
+    const hash = crypto.createHash('sha256').update(newPassword).digest('hex');
+    const query = 'UPDATE voter_registration_auth SET password_hash = $1 WHERE email = $2';
+    await pool.query(query, [hash, email]);
 };
 
 const getAllVoters = async () => {
@@ -409,14 +418,14 @@ const getFlaggedRegistrations = async () => {
 module.exports = {
     createVoterTable,
     createRegistrationTable,
-    createVoterAuthTable,
+    createVoterAuthTable: createVoterRegistrationAuthTable, // Alias for backward compatibility if needed, or just replace
     findVoterById,
     findVoterByReferenceId,
     findRegistrationByReferenceId,
     findPendingRegistrationByAadhaar,
     findVoterByEmail,
     createVoter,
-    createVoterAuth,
+    createVoterRegistrationAuth,
     findVoterAuthByMobile,
     findVoterAuthByEmail,
     updateVoterPassword,
@@ -433,5 +442,6 @@ module.exports = {
     getApplicationDetails,
     approveRegistration,
     rejectRegistration,
-    getApplicationStatus
+    getApplicationStatus,
+    createVoterRegistrationAuthTable // Explicit export
 };

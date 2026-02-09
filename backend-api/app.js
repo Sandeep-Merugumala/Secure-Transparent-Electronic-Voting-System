@@ -17,7 +17,7 @@ app.use(express.json({ limit: '50mb' }));
 
 
 
-const { findVoterById, updateVoterFace, createVoter, saveRegistrationDetails, incrementRetry, lockAccount, resetLocks, getAllVoters, findPendingRegistrationByAadhaar, getFlaggedRegistrations, getPendingRegistrations, getApplicationDetails, approveRegistration, rejectRegistration, getApplicationStatus } = require('./models/Voter');
+const { findVoterById, updateVoterFace, createVoter, saveRegistrationDetails, incrementRetry, lockAccount, resetLocks, getAllVoters, findPendingRegistrationByAadhaar, getFlaggedRegistrations, getPendingRegistrations, getApplicationDetails, approveRegistration, rejectRegistration, getApplicationStatus, createVoterRegistrationAuth, findVoterAuthByMobile, findVoterAuthByEmail, updateVoterPassword } = require('./models/Voter');
 const { createLog, getAllLogs } = require('./models/Log');
 const { checkIpVelocity, checkDeviceVelocity, checkFaceSimilarity, calculateRiskScore, logFraudSignal } = require('./utils/fraudEngine');
 const { generateToken, createSession, invalidateSession } = require('./utils/authService');
@@ -321,6 +321,41 @@ app.post('/api/admin/forgot-password/verify-otp', async (req, res) => {
     } catch (err) {
         console.error(err);
         res.status(500).json({ error: 'OTP verification failed' });
+    }
+});
+
+
+// Voter Signup for Voter Registration App
+app.post('/api/voter/signup', async (req, res) => {
+    const { name, mobile, email, password } = req.body;
+
+    if (!name || !mobile || !email || !password) {
+        return res.status(400).json({ error: 'All fields (Name, Mobile, Email, Password) are required' });
+    }
+
+    try {
+        // Check duplicate mobile
+        const existingMobile = await findVoterAuthByMobile(mobile);
+        if (existingMobile) {
+            return res.status(409).json({ error: 'Mobile number already registered' });
+        }
+
+        // Check duplicate email
+        const existingEmail = await findVoterAuthByEmail(email);
+        if (existingEmail) {
+            return res.status(409).json({ error: 'Email already registered' });
+        }
+
+        // Create Auth Record
+        await createVoterRegistrationAuth(name, mobile, email, password);
+
+        // Log success (optional)
+        console.log(`New voter signup: ${name} (${mobile})`);
+
+        res.status(201).json({ success: true, message: 'Signup successful. You can now login.' });
+    } catch (err) {
+        console.error("Signup Error:", err);
+        res.status(500).json({ error: 'Signup failed: ' + err.message });
     }
 });
 
@@ -744,14 +779,15 @@ app.post('/api/registration/submit', async (req, res) => {
 app.get('/api/application/status/:referenceId', async (req, res) => {
     const { referenceId } = req.params;
     try {
-        const { findRegistrationByReferenceId } = require('./models/Voter'); // lazy import or move top
-        const voter = await findRegistrationByReferenceId(referenceId);
+        // Use the centralized helper that formats the data correctly
+        const status = await getApplicationStatus(referenceId);
 
-        if (!voter) {
-            return res.status(404).json({ error: 'Application not found' });
+        if (!status) {
+            return res.status(404).json({ error: 'Application not found. Please check your Reference ID.' });
         }
 
-        res.json(voter);
+        // Wrap in success: true as expected by frontend
+        res.json({ success: true, ...status });
 
     } catch (err) {
         console.error('Error fetching application status:', err);
@@ -1462,7 +1498,7 @@ app.post('/api/sys-admin/register', async (req, res) => {
 // VOTER AUTHENTICATION (Real Auth)
 // ==========================================
 
-const { createVoterAuth, findVoterAuthByMobile, findVoterAuthByEmail, updateVoterPassword } = require('./models/Voter');
+// Auth functions imported at top
 
 // Voter Register
 app.post('/api/voter/register', async (req, res) => {
@@ -1487,7 +1523,7 @@ app.post('/api/voter/register', async (req, res) => {
 
         // In a real app, hash password here!
         // const hashedPassword = await bcrypt.hash(password, 10);
-        const voter = await createVoterAuth(fullName, mobile, email, password);
+        const voter = await createVoterRegistrationAuth(fullName, mobile, email, password);
 
         res.json({ success: true, user: { name: voter.full_name, mobile: voter.mobile, email: voter.email } });
     } catch (err) {
