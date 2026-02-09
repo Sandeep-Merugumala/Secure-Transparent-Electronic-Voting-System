@@ -186,7 +186,7 @@ npm run dev
 
 | Service | URL |
 | :--- | :--- |
-| **Backend API** | `http://localhost:5000` |
+| **Backend API** | `http://localhost:5001` |
 | **Frontend** | `http://localhost:5173` |
 
 ---
