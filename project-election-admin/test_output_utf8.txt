@@ -1,0 +1,251 @@
+﻿npx : 
+At line:1 char:1
++ npx vitest run src/compo
+nents/__tests__/App.test.j
+sx --reporter=basic ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo        
+      : NotSpecified: (:  
+  String) [], RemoteExc   
+ eption
+    + FullyQualifiedError 
+   Id : NativeCommandErr  
+  or
+ 
+[31mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»
+[39m[1m[41m Startup 
+Error [49m[22m[31mΓÄ»ΓÄ
+»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»[39m
+Error: Failed to load 
+custom Reporter from basic
+    at 
+loadCustomReporterModule (
+file:///C:/Users/merug/Des
+ktop/Secure-Transparent-El
+ectronic-Voting-System-Mob
+ile-Sprint2/project-electi
+on-admin/node_modules/vite
+st/dist/chunks/cli-api.B7P
+N_QUv.js:10593:9)
+    at file:///C:/Users/me
+rug/Desktop/Secure-Transpa
+rent-Electronic-Voting-Sys
+tem-Mobile-Sprint2/project
+-election-admin/node_modul
+es/vitest/dist/chunks/cli-
+api.B7PN_QUv.js:10609:23
+    ... 3 lines matching 
+cause stack trace ...
+    at _createServer (file
+:///C:/Users/merug/Desktop
+/Secure-Transparent-Electr
+onic-Voting-System-Mobile-
+Sprint2/project-election-a
+dmin/node_modules/vite/dis
+t/node/chunks/config.js:25
+603:86)
+    at createViteServer (f
+ile:///C:/Users/merug/Desk
+top/Secure-Transparent-Ele
+ctronic-Voting-System-Mobi
+le-Sprint2/project-electio
+n-admin/node_modules/vites
+t/dist/chunks/cli-api.B7PN
+_QUv.js:9870:17)
+    at createVitest (file:
+///C:/Users/merug/Desktop/
+Secure-Transparent-Electro
+nic-Voting-System-Mobile-S
+print2/project-election-ad
+min/node_modules/vitest/di
+st/chunks/cli-api.B7PN_QUv
+.js:13186:17)
+    at prepareVitest (file
+:///C:/Users/merug/Desktop
+/Secure-Transparent-Electr
+onic-Voting-System-Mobile-
+Sprint2/project-election-a
+dmin/node_modules/vitest/d
+ist/chunks/cli-api.B7PN_QU
+v.js:13548:14)
+    at startVitest (file:/
+//C:/Users/merug/Desktop/S
+ecure-Transparent-Electron
+ic-Voting-System-Mobile-Sp
+rint2/project-election-adm
+in/node_modules/vitest/dis
+t/chunks/cli-api.B7PN_QUv.
+js:13494:14) {
+  [cause]: Error: Failed 
+to load url basic 
+(resolved id: basic). 
+Does the file exist?
+      at 
+reviveInvokeError (file://
+/C:/Users/merug/Desktop/Se
+cure-Transparent-Electroni
+c-Voting-System-Mobile-Spr
+int2/project-election-admi
+n/node_modules/vite/dist/n
+ode/module-runner.js:475:1
+4)
+      at Object.invoke (fi
+le:///C:/Users/merug/Deskt
+op/Secure-Transparent-Elec
+tronic-Voting-System-Mobil
+e-Sprint2/project-election
+-admin/node_modules/vite/d
+ist/node/module-runner.js:
+491:33)
+      at ServerModuleRunne
+r.getModuleInformation (fi
+le:///C:/Users/merug/Deskt
+op/Secure-Transparent-Elec
+tronic-Voting-System-Mobil
+e-Sprint2/project-election
+-admin/node_modules/vite/d
+ist/node/module-runner.js:
+1086:7)
+      at 
+ServerModuleRunner.import 
+(file:///C:/Users/merug/De
+sktop/Secure-Transparent-E
+lectronic-Voting-System-Mo
+bile-Sprint2/project-elect
+ion-admin/node_modules/vit
+e/dist/node/module-runner.
+js:1013:23)
+      at 
+loadCustomReporterModule (
+file:///C:/Users/merug/Des
+ktop/Secure-Transparent-El
+ectronic-Voting-System-Mob
+ile-Sprint2/project-electi
+on-admin/node_modules/vite
+st/dist/chunks/cli-api.B7P
+N_QUv.js:10591:26)
+      at file:///C:/Users/
+merug/Desktop/Secure-Trans
+parent-Electronic-Voting-S
+ystem-Mobile-Sprint2/proje
+ct-election-admin/node_mod
+ules/vitest/dist/chunks/cl
+i-api.B7PN_QUv.js:10609:23
+      at async 
+Promise.all (index 0)
+      at 
+Vitest._setServer (file://
+/C:/Users/merug/Desktop/Se
+cure-Transparent-Electroni
+c-Voting-System-Mobile-Spr
+int2/project-election-admi
+n/node_modules/vitest/dist
+/chunks/cli-api.B7PN_QUv.j
+s:12251:138)
+      at BasicMinimalPlugi
+nContext.handler (file:///
+C:/Users/merug/Desktop/Sec
+ure-Transparent-Electronic
+-Voting-System-Mobile-Spri
+nt2/project-election-admin
+/node_modules/vitest/dist/
+chunks/cli-api.B7PN_QUv.js
+:13158:6)
+      at _createServer (fi
+le:///C:/Users/merug/Deskt
+op/Secure-Transparent-Elec
+tronic-Voting-System-Mobil
+e-Sprint2/project-election
+-admin/node_modules/vite/d
+ist/node/chunks/config.js:
+25603:86) {
+    code: 'ERR_LOAD_URL',
+    runnerError: Error: 
+RunnerError
+        at 
+reviveInvokeError (file://
+/C:/Users/merug/Desktop/Se
+cure-Transparent-Electroni
+c-Voting-System-Mobile-Spr
+int2/project-election-admi
+n/node_modules/vite/dist/n
+ode/module-runner.js:476:6
+4)
+        at Object.invoke (
+file:///C:/Users/merug/Des
+ktop/Secure-Transparent-El
+ectronic-Voting-System-Mob
+ile-Sprint2/project-electi
+on-admin/node_modules/vite
+/dist/node/module-runner.j
+s:491:33)
+        at ServerModuleRun
+ner.getModuleInformation (
+file:///C:/Users/merug/Des
+ktop/Secure-Transparent-El
+ectronic-Voting-System-Mob
+ile-Sprint2/project-electi
+on-admin/node_modules/vite
+/dist/node/module-runner.j
+s:1086:7)
+        at 
+ServerModuleRunner.import 
+(file:///C:/Users/merug/De
+sktop/Secure-Transparent-E
+lectronic-Voting-System-Mo
+bile-Sprint2/project-elect
+ion-admin/node_modules/vit
+e/dist/node/module-runner.
+js:1013:23)
+        at 
+loadCustomReporterModule (
+file:///C:/Users/merug/Des
+ktop/Secure-Transparent-El
+ectronic-Voting-System-Mob
+ile-Sprint2/project-electi
+on-admin/node_modules/vite
+st/dist/chunks/cli-api.B7P
+N_QUv.js:10591:26)
+        at file:///C:/User
+s/merug/Desktop/Secure-Tra
+nsparent-Electronic-Voting
+-System-Mobile-Sprint2/pro
+ject-election-admin/node_m
+odules/vitest/dist/chunks/
+cli-api.B7PN_QUv.js:10609:
+23
+        at async 
+Promise.all (index 0)
+        at 
+Vitest._setServer (file://
+/C:/Users/merug/Desktop/Se
+cure-Transparent-Electroni
+c-Voting-System-Mobile-Spr
+int2/project-election-admi
+n/node_modules/vitest/dist
+/chunks/cli-api.B7PN_QUv.j
+s:12251:138)
+        at BasicMinimalPlu
+ginContext.handler (file:/
+//C:/Users/merug/Desktop/S
+ecure-Transparent-Electron
+ic-Voting-System-Mobile-Sp
+rint2/project-election-adm
+in/node_modules/vitest/dis
+t/chunks/cli-api.B7PN_QUv.
+js:13158:6)
+        at _createServer (
+file:///C:/Users/merug/Des
+ktop/Secure-Transparent-El
+ectronic-Voting-System-Mob
+ile-Sprint2/project-electi
+on-admin/node_modules/vite
+/dist/node/chunks/config.j
+s:25603:86)
+  }
+}
+
+
+
