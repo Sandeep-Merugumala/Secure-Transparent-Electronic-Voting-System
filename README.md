@@ -55,7 +55,6 @@ Secure-Transparent-Electronic-Voting-System/
 ├── project-observer/           # React App for Election Monitoring
 ├── project-sys-admin/          # React App for System Administration
 ├── project-voter-registration/ # React App for Public Enrollment
-├── DEVOPS_STRATEGY.md          # CI/CD and Deployment Guide
 ├── DEVDOCS.md                  # Developer Documentation
 └── README.md                   # Project Overview
 ```
