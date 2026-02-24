@@ -1,0 +1,125 @@
+{
+    "info": {
+        "_postman_id": "f5d7bda2-12a8-4e3b-9a48-a0c4f83ebf9c",
+        "name": "SecureVote - Fraud Detection & Voice API Tests",
+        "description": "Postman Collection for triggering System Admin database breaches and checking the Voice/Audio integrations.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "item": [
+        {
+            "name": "Fraud Detection (Watchdog)",
+            "item": [
+                {
+                    "name": "Simulate Database Breach (Math Mismatch)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{admin_token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/admin/inject-fake-vote",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "admin",
+                                "inject-fake-vote"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Clear Test Data / Reset Alarms",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{admin_token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/admin/clear-fake-votes",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "admin",
+                                "clear-fake-votes"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Fetch Latest Audit Logs (Check Fraud)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{admin_token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/audit/logs",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "audit",
+                                "logs"
+                            ]
+                        }
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "Voice Assistant (Frontend API Mocks)",
+            "item": [
+                {
+                    "name": "Fetch Audio Config Defaults",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base_url}}/api/config/audio-assist",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "config",
+                                "audio-assist"
+                            ]
+                        },
+                        "description": "Mock endpoint for potential future backend synchronization of accessibility settings."
+                    },
+                    "response": []
+                }
+            ]
+        }
+    ],
+    "variable": [
+        {
+            "key": "base_url",
+            "value": "http://localhost:5001"
+        },
+        {
+            "key": "admin_token",
+            "value": "YOUR_JWT_HERE"
+        }
+    ]
+}
