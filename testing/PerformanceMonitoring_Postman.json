@@ -1,0 +1,72 @@
+{
+    "info": {
+        "_postman_id": "e4f1b0d2-4b33-7c42-84e3-a921f9b00125",
+        "name": "Module 5.3 - System Performance Monitoring Tests",
+        "description": "API tests for Module 5.3 System Performance Monitoring.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "item": [
+        {
+            "name": "5.3.1 - GET Metrics",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "exec": [
+                            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                            "pm.test('Has performance data', () => pm.expect(pm.response.json()).to.have.property('performance'));",
+                            "pm.test('Has election data', () => pm.expect(pm.response.json()).to.have.property('election'));"
+                        ],
+                        "type": "text/javascript"
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "url": {
+                    "raw": "http://localhost:5001/api/metrics",
+                    "protocol": "http",
+                    "host": [
+                        "localhost"
+                    ],
+                    "port": "5001",
+                    "path": [
+                        "api",
+                        "metrics"
+                    ]
+                }
+            }
+        },
+        {
+            "name": "5.3.2 - GET Health",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "exec": [
+                            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                            "pm.test('Has overall status', () => pm.expect(pm.response.json()).to.have.property('overall'));"
+                        ],
+                        "type": "text/javascript"
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "url": {
+                    "raw": "http://localhost:5001/api/metrics/health",
+                    "protocol": "http",
+                    "host": [
+                        "localhost"
+                    ],
+                    "port": "5001",
+                    "path": [
+                        "api",
+                        "metrics",
+                        "health"
+                    ]
+                }
+            }
+        }
+    ]
+}
