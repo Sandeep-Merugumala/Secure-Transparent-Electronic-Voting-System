@@ -1,0 +1,92 @@
+{
+    "info": {
+        "name": "SecureVote - Fraud Detection",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "item": [
+        {
+            "name": "1. Simulate Database Breach (Math Mismatch)",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{admin_token}}",
+                        "type": "text"
+                    }
+                ],
+                "url": {
+                    "raw": "http://localhost:5001/api/admin/inject-fake-vote",
+                    "protocol": "http",
+                    "host": [
+                        "localhost"
+                    ],
+                    "port": "5001",
+                    "path": [
+                        "api",
+                        "admin",
+                        "inject-fake-vote"
+                    ]
+                }
+            }
+        },
+        {
+            "name": "2. Fetch Audit Logs (Verify Fraud Alert)",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{admin_token}}",
+                        "type": "text"
+                    }
+                ],
+                "url": {
+                    "raw": "http://localhost:5001/api/audit/logs",
+                    "protocol": "http",
+                    "host": [
+                        "localhost"
+                    ],
+                    "port": "5001",
+                    "path": [
+                        "api",
+                        "audit",
+                        "logs"
+                    ]
+                }
+            }
+        },
+        {
+            "name": "3. Reset Fraud Alarms (Clear Data)",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{admin_token}}",
+                        "type": "text"
+                    }
+                ],
+                "url": {
+                    "raw": "http://localhost:5001/api/admin/clear-fake-votes",
+                    "protocol": "http",
+                    "host": [
+                        "localhost"
+                    ],
+                    "port": "5001",
+                    "path": [
+                        "api",
+                        "admin",
+                        "clear-fake-votes"
+                    ]
+                }
+            }
+        }
+    ],
+    "variable": [
+        {
+            "key": "admin_token",
+            "value": "YOUR_ADMIN_JWT_TOKEN_HERE"
+        }
+    ]
+}
