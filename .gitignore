@@ -36,4 +36,10 @@ yarn-error.log*
 # Vite
 *.tsbuildinfo
 
-project-voter copy/release/
+project-voter copy/
+
+*copy*
+
+release/
+
+*.asar

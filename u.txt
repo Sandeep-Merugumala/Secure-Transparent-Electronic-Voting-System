@@ -1,0 +1,6 @@
+100644 ff45769697ca9c149dd4db89f4f11912bbedbdf1 1	project-voter/src/pages/Vote.jsx
+100644 272c02ff416b75090e6ddb22c9db42a8ed7af745 2	project-voter/src/pages/Vote.jsx
+100644 f5c10cac41dcc20c76b11ad079d1ab45f3165e04 3	project-voter/src/pages/Vote.jsx
+100644 29ae67cc811b69515aa8a4ad76c326dbfa7917a9 1	project-voter/src/workers/encryption.worker.js
+100644 1d2fb8fe49d092a1197c36fe5662eabb0743b115 2	project-voter/src/workers/encryption.worker.js
+100644 e160d875c6bb372d5a7a8ddd102b6b0b18c88ef7 3	project-voter/src/workers/encryption.worker.js

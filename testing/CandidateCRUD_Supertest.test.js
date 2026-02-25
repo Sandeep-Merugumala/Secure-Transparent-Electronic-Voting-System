@@ -19,7 +19,7 @@
 import request from 'supertest';
 import { describe, it, expect } from 'vitest';
 
-const BASE_URL = 'http://localhost:5001';
+const BASE_URL = 'http://localhost:5000';
 let testCandidateId = null;
 
 describe('Module 5.2 - Candidate Management CRUD (Supertest)', () => {

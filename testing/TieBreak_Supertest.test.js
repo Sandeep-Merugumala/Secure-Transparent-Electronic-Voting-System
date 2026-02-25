@@ -14,7 +14,7 @@
 import request from 'supertest';
 import { describe, it, expect } from 'vitest';
 
-const BASE_URL = 'http://localhost:5001';
+const BASE_URL = 'http://localhost:5000';
 
 describe('Module 4.8 - Automatic Tie-Breaking (Supertest)', () => {
 

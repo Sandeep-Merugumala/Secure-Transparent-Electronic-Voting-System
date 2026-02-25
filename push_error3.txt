@@ -1,0 +1,69 @@
+﻿git : remote: 
+warning: File 
+project-voter copy/rel
+ease/win-unpacked/reso
+urces/app.asar is 
+96.80 MB; this is 
+larger than GitHub's 
+recommended maximum 
+file size of 50.00 MB 
+       
+At line:1 char:1
++ git push -u origin 
+update-changes 2>&1 | 
+Out-File -Encoding 
+utf8 push ...
++ ~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~
+    + CategoryInfo    
+          : 
+NotSpecified: (r    
+emote: warning...0.00 
+    MB        
+:String) [    ], 
+RemoteException
+    + 
+FullyQualifiedError   
+ Id : 
+NativeCommandErr    or
+ 
+remote: error: Trace: 
+42d791c091f356eb469382
+262f6a162efdff2ac2e8ed
+3c4119eed0e85a910575  
+      
+remote: error: See 
+https://gh.io/lfs for 
+more information.     
+   
+remote: error: File 
+project-voter copy/rel
+ease/win-unpacked/Elec
+tion Voter 
+Terminal.exe is 
+203.75 MB; this 
+exceeds GitHub's file 
+size limit of 100.00 
+MB        
+remote: error: GH001: 
+Large files detected. 
+You may want to try 
+Git Large File 
+Storage - https://git-
+lfs.github.com.       
+ 
+To https://github.com/
+Sandeep-Merugumala/Sec
+ure-Transparent-Electr
+onic-Voting-System.git
+ ! [remote rejected] 
+update-changes -> 
+update-changes 
+(pre-receive hook 
+declined)
+error: failed to push 
+some refs to 'https://
+github.com/Sandeep-Mer
+ugumala/Secure-Transpa
+rent-Electronic-Voting
+-System.git'

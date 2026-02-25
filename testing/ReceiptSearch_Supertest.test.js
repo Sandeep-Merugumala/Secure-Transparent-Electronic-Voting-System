@@ -13,7 +13,7 @@
 import request from 'supertest';
 import { describe, it, expect, beforeAll } from 'vitest';
 
-const BASE_URL = 'http://localhost:5001';
+const BASE_URL = 'http://localhost:5000';
 
 describe('Module 5.4 - Voter Receipt Search (Supertest)', () => {
 
