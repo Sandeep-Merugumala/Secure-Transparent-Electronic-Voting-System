@@ -508,6 +508,43 @@ app.post('/api/voter/signup', async (req, res) => {
     }
 });
 
+// Voter Login (Mobile App)
+app.post('/api/voter/login', async (req, res) => {
+    const { mobile, password } = req.body;
+
+    if (!mobile || !password) {
+        return res.status(400).json({ error: 'Mobile and Password are required' });
+    }
+
+    try {
+        const voterAuth = await findVoterAuthByMobile(mobile);
+
+        if (!voterAuth) {
+            return res.status(401).json({ error: 'Invalid mobile number or password' });
+        }
+
+        const crypto = require('crypto');
+        const hash = crypto.createHash('sha256').update(password).digest('hex');
+
+        if (voterAuth.password_hash !== hash) {
+            return res.status(401).json({ error: 'Invalid mobile number or password' });
+        }
+
+        res.json({
+            success: true,
+            user: {
+                id: voterAuth.id,
+                name: voterAuth.full_name,
+                mobile: voterAuth.mobile,
+                email: voterAuth.email
+            }
+        });
+    } catch (err) {
+        console.error("Login Error:", err);
+        res.status(500).json({ error: 'Login failed: ' + err.message });
+    }
+});
+
 // Forgot Password - Reset Password
 app.post('/api/admin/forgot-password/reset-password', async (req, res) => {
     const { email, otp, newPassword } = req.body;
@@ -1516,6 +1553,60 @@ app.get('/api/stats/turnout', async (req, res) => {
     }
 });
 
+// Homomorphic Tally Route (Admin)
+app.get('/api/admin/tally', async (req, res) => {
+    try {
+        const { getAllVotes } = require('./models/Vote');
+        const electionKeys = require('./utils/encryption_keys');
+        const paillier = require('paillier-bigint');
+
+        const votes = await getAllVotes(); // returns { candidate_id, constituency }
+        const { publicKey, privateKey } = await electionKeys.loadOrGenerateKeys();
+
+        let aggregatedCiphertexts = {}; // candidateId -> cSum (BigInt)
+        let totalProcessed = 0;
+
+        for (const vote of votes) {
+            let voteVector;
+            try {
+                voteVector = JSON.parse(vote.candidate_id);
+            } catch (e) {
+                // Skip if not a valid JSON vector (legacy votes)
+                continue;
+            }
+
+            totalProcessed++;
+            for (const [candidateId, ciphertextStr] of Object.entries(voteVector)) {
+                const c = BigInt(ciphertextStr);
+                if (!aggregatedCiphertexts[candidateId]) {
+                    aggregatedCiphertexts[candidateId] = c;
+                } else {
+                    // Homomorphic addition: c1 * c2 mod n^2
+                    aggregatedCiphertexts[candidateId] = publicKey.addition(aggregatedCiphertexts[candidateId], c);
+                }
+            }
+        }
+
+        let results = {};
+        for (const [candidateId, cSum] of Object.entries(aggregatedCiphertexts)) {
+            const count = privateKey.decrypt(cSum);
+            results[candidateId] = Number(count);
+        }
+
+        res.json({
+            success: true,
+            totalVotesIncorporated: totalProcessed,
+            tally: results,
+            encryptedAggregates: Object.fromEntries(
+                Object.entries(aggregatedCiphertexts).map(([k, v]) => [k, v.toString()])
+            ) // return current homomorphic aggregates to prove they exist
+        });
+    } catch (err) {
+        console.error("Tallying Error:", err);
+        res.status(500).json({ error: 'Failed to tally votes' });
+    }
+});
+
 // Public Ledger
 app.get('/api/public-ledger', async (req, res) => {
     try {
@@ -1811,7 +1902,14 @@ app.post('/api/voter/login', async (req, res) => {
 
     try {
         const voter = await findVoterAuthByMobile(mobile);
-        if (!voter || voter.password_hash !== password) {
+        if (!voter) {
+            return res.status(401).json({ error: 'Invalid mobile or password' });
+        }
+
+        const crypto = require('crypto');
+        const hash = crypto.createHash('sha256').update(password).digest('hex');
+
+        if (voter.password_hash !== hash) {
             return res.status(401).json({ error: 'Invalid mobile or password' });
         }
 

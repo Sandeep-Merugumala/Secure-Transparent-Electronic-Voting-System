@@ -18,7 +18,7 @@ async function generateRangeProof(value) {
 }
 
 self.onmessage = async (e) => {
-    const { candidateId, publicKeyData } = e.data;
+    const { candidateIds, selectedCandidateId, publicKeyData } = e.data;
 
     try {
         console.log("Worker: Starting encryption...");
@@ -30,8 +30,12 @@ self.onmessage = async (e) => {
         );
 
         // Encrypt the candidate ID (must be a number or convertible to BigInt)
-        // paillier-bigint encrypts BigInts.
-        const encrypted = publicKey.encrypt(BigInt(candidateId));
+        // For true homomorphic tally, we create an encrypted vector for all candidates
+        const encryptedVector = {};
+        for (const cid of candidateIds) {
+            const value = cid === selectedCandidateId ? 1n : 0n;
+            encryptedVector[cid] = publicKey.encrypt(value).toString();
+        }
 
         console.log("Worker: Encryption complete.");
 
@@ -42,8 +46,11 @@ self.onmessage = async (e) => {
         // Send back the hex string (or decimal string) of the BigInt
         self.postMessage({
             success: true,
+            encryptedVote: JSON.stringify(encryptedVector)
+
             encryptedVote: encrypted.toString(),
             rangeProof  // Attach proof alongside ciphertext
+
         });
 
     } catch (error) {
