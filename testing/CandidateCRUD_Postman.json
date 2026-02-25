@@ -1,0 +1,324 @@
+{
+    "info": {
+        "_postman_id": "d2e4f1b0-7c42-4b33-a921-84e3f9b00124",
+        "name": "Module 5.2 - Candidate Management CRUD Tests",
+        "description": "API tests for Module 5.2 Candidate CRUD with phase-gating. Run requests sequentially (top to bottom).",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "item": [
+        {
+            "name": "5.2.1 - Set PRE_POLL (Unlock Ballot)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "exec": [
+                            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                            "pm.test('success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                        ],
+                        "type": "text/javascript"
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\"phase\": \"PRE_POLL\"}"
+                },
+                "url": {
+                    "raw": "http://localhost:5001/api/election/update",
+                    "protocol": "http",
+                    "host": [
+                        "localhost"
+                    ],
+                    "port": "5001",
+                    "path": [
+                        "api",
+                        "election",
+                        "update"
+                    ]
+                }
+            }
+        },
+        {
+            "name": "5.2.2 - Add Test Candidate",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "exec": [
+                            "pm.test('Status 201', () => pm.response.to.have.status(201));"
+                        ],
+                        "type": "text/javascript"
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\"name\":\"Postman Test Candidate\",\"party\":\"Postman Party\",\"symbol\":\"📮\",\"constituency\":\"Wyra\"}"
+                },
+                "url": {
+                    "raw": "http://localhost:5001/api/candidate",
+                    "protocol": "http",
+                    "host": [
+                        "localhost"
+                    ],
+                    "port": "5001",
+                    "path": [
+                        "api",
+                        "candidate"
+                    ]
+                }
+            }
+        },
+        {
+            "name": "5.2.3 - Verify Candidate on Ballot",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "exec": [
+                            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                            "pm.test('Test candidate on ballot', () => {",
+                            "  const found = pm.response.json().filter(c => c.name === 'Postman Test Candidate');",
+                            "  pm.expect(found.length).to.be.above(0);",
+                            "  pm.environment.set('test_candidate_id', found[0].id);",
+                            "});"
+                        ],
+                        "type": "text/javascript"
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "url": {
+                    "raw": "http://localhost:5001/api/candidates?constituency=Wyra",
+                    "protocol": "http",
+                    "host": [
+                        "localhost"
+                    ],
+                    "port": "5001",
+                    "path": [
+                        "api",
+                        "candidates"
+                    ],
+                    "query": [
+                        {
+                            "key": "constituency",
+                            "value": "Wyra"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "name": "5.2.4 - Update Candidate",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "exec": [
+                            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                            "pm.test('Name updated', () => pm.expect(pm.response.json().candidate.name).to.eql('Updated Postman Candidate'));"
+                        ],
+                        "type": "text/javascript"
+                    }
+                }
+            ],
+            "request": {
+                "method": "PUT",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\"name\":\"Updated Postman Candidate\",\"party\":\"Updated Party\",\"symbol\":\"✅\"}"
+                },
+                "url": {
+                    "raw": "http://localhost:5001/api/candidate/{{test_candidate_id}}",
+                    "protocol": "http",
+                    "host": [
+                        "localhost"
+                    ],
+                    "port": "5001",
+                    "path": [
+                        "api",
+                        "candidate",
+                        "{{test_candidate_id}}"
+                    ]
+                }
+            }
+        },
+        {
+            "name": "5.2.5 - Delete Candidate",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "exec": [
+                            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                            "pm.test('success', () => pm.expect(pm.response.json().success).to.eql(true));"
+                        ],
+                        "type": "text/javascript"
+                    }
+                }
+            ],
+            "request": {
+                "method": "DELETE",
+                "url": {
+                    "raw": "http://localhost:5001/api/candidate/{{test_candidate_id}}",
+                    "protocol": "http",
+                    "host": [
+                        "localhost"
+                    ],
+                    "port": "5001",
+                    "path": [
+                        "api",
+                        "candidate",
+                        "{{test_candidate_id}}"
+                    ]
+                }
+            }
+        },
+        {
+            "name": "5.2.6 - PUT Blocked During LIVE",
+            "event": [
+                {
+                    "listen": "prerequest",
+                    "script": {
+                        "exec": [
+                            "pm.sendRequest({url:'http://localhost:5001/api/election/update',method:'POST',header:{'Content-Type':'application/json'},body:{mode:'raw',raw:'{\"phase\":\"LIVE\"}'}});"
+                        ],
+                        "type": "text/javascript"
+                    }
+                },
+                {
+                    "listen": "test",
+                    "script": {
+                        "exec": [
+                            "pm.test('Status 403', () => pm.response.to.have.status(403));",
+                            "pm.test('Ballot locked', () => pm.expect(pm.response.json().error).to.match(/locked/i));"
+                        ],
+                        "type": "text/javascript"
+                    }
+                }
+            ],
+            "request": {
+                "method": "PUT",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\"name\":\"Hacked\",\"party\":\"Hacked\",\"symbol\":\"💀\"}"
+                },
+                "url": {
+                    "raw": "http://localhost:5001/api/candidate/1",
+                    "protocol": "http",
+                    "host": [
+                        "localhost"
+                    ],
+                    "port": "5001",
+                    "path": [
+                        "api",
+                        "candidate",
+                        "1"
+                    ]
+                }
+            }
+        },
+        {
+            "name": "5.2.7 - DELETE Blocked During LIVE",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "exec": [
+                            "pm.test('Status 403', () => pm.response.to.have.status(403));",
+                            "pm.test('Ballot locked', () => pm.expect(pm.response.json().error).to.match(/locked/i));"
+                        ],
+                        "type": "text/javascript"
+                    }
+                }
+            ],
+            "request": {
+                "method": "DELETE",
+                "url": {
+                    "raw": "http://localhost:5001/api/candidate/1",
+                    "protocol": "http",
+                    "host": [
+                        "localhost"
+                    ],
+                    "port": "5001",
+                    "path": [
+                        "api",
+                        "candidate",
+                        "1"
+                    ]
+                }
+            }
+        },
+        {
+            "name": "5.2.8 - Restore Phase to LIVE",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "exec": [
+                            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                            "pm.test('Restored', () => pm.expect(pm.response.json().success).to.eql(true));"
+                        ],
+                        "type": "text/javascript"
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\"phase\": \"LIVE\"}"
+                },
+                "url": {
+                    "raw": "http://localhost:5001/api/election/update",
+                    "protocol": "http",
+                    "host": [
+                        "localhost"
+                    ],
+                    "port": "5001",
+                    "path": [
+                        "api",
+                        "election",
+                        "update"
+                    ]
+                }
+            }
+        }
+    ]
+}
