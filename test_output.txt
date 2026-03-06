@@ -1,0 +1,4 @@
+﻿
+> secure-transparent-electronic-voting-system@1.0.0 test:all
+> npx vitest run
+
