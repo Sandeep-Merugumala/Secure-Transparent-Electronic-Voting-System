@@ -1,0 +1,169 @@
+﻿
+> secure-transparent-electronic-voting-system@1.0.0 test:all
+> npx vitest run
+
+
+[1m[46m RUN [49m[22m [36mv4.0.18 [39m[90mC:/Users/merug/Desktop/Secure-Transparent-Electronic-Voting-System[39m
+
+[90mstdout[2m | tests/jwt_roles.test.js
+[22m[39mGenerating new election keys (3072-bit)... This might take a moment.
+RSA Blind Singature Keys Generated
+
+ [32mΓ£ô[39m [30m[42m secure-vote-backend [49m[39m tests/jwt_roles.test.js [2m([22m[2m9 tests[22m[2m)[22m[32m 257[2mms[22m[39m
+[90mstdout[2m | tests/auditor.test.js
+[22m[39mGenerating new election keys (3072-bit)... This might take a moment.
+RSA Blind Singature Keys Generated
+
+ [32mΓ£ô[39m [30m[42m secure-vote-backend [49m[39m tests/auditor.test.js [2m([22m[2m1 test[22m[2m)[22m[32m 257[2mms[22m[39m
+[90mstdout[2m | tests/fraud_supertest.test.js
+[22m[39mGenerating new election keys (3072-bit)... This might take a moment.
+RSA Blind Singature Keys Generated
+
+ [32mΓ£ô[39m [30m[42m secure-vote-backend [49m[39m tests/fraud_supertest.test.js [2m([22m[2m2 tests[22m[2m)[22m[32m 145[2mms[22m[39m
+[90mstdout[2m | tests/jwt.test.js
+[22m[39mGenerating new election keys (3072-bit)... This might take a moment.
+RSA Blind Singature Keys Generated
+
+[90mstdout[2m | tests/jwt.test.js[2m:16:7[22m[2m[2m > [22m[2mJWT Authentication System[2m > [22m[2m1. Should securely register a new observer
+[22m[39mObserver vitest_obs_1772823521119 (general) created.
+
+ [32mΓ£ô[39m [30m[42m secure-vote-backend [49m[39m tests/jwt.test.js [2m([22m[2m3 tests[22m[2m)[22m[32m 146[2mms[22m[39m
+[90mstdout[2m | tests/election_history.test.js
+[22m[39mGenerating new election keys (3072-bit)... This might take a moment.
+RSA Blind Singature Keys Generated
+
+ [32mΓ£ô[39m [30m[42m secure-vote-backend [49m[39m tests/election_history.test.js [2m([22m[2m6 tests[22m[2m)[22m[32m 214[2mms[22m[39m
+[90mstdout[2m | tests/auth.test.js
+[22m[39mGenerating new election keys (3072-bit)... This might take a moment.
+RSA Blind Singature Keys Generated
+
+ [32mΓ£ô[39m [30m[42m secure-vote-backend [49m[39m tests/auth.test.js [2m([22m[2m1 test[22m[2m)[22m[32m 115[2mms[22m[39m
+[90mstdout[2m | tests/health.test.js
+[22m[39mGenerating new election keys (3072-bit)... This might take a moment.
+RSA Blind Singature Keys Generated
+
+ [32mΓ£ô[39m [30m[42m secure-vote-backend [49m[39m tests/health.test.js [2m([22m[2m1 test[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32mΓ£ô[39m [30m[42m secure-vote-backend [49m[39m tests/fraudEngine.test.js [2m([22m[2m3 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+npm : [31mΓÄ»ΓÄ»ΓÄ»ΓÄ
+»ΓÄ»ΓÄ»[39m[1m[41m 
+Unhandled Errors [49m
+[22m[31mΓÄ»ΓÄ»ΓÄ»ΓÄ»
+ΓÄ»ΓÄ»[39m
+At line:1 char:1
++ npm run test:all > 
+test_output.txt 2>&1 
+; Get-Content 
+test_output.txt ...
++ ~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo    
+          : NotSpeci  
+  fied: ([31mΓÄ»ΓÄ   
+ »ΓÄ»Γ...»ΓÄ»ΓÄ»ΓÄ    
+»[39m:String) []    
+, RemoteException
+    + FullyQualifiedE 
+   rrorId : NativeCo  
+  mmandError
+ 
+[31m[1m
+Vitest caught 1 
+unhandled error 
+during the test run.
+This might cause 
+false positive tests. 
+Resolve unhandled 
+errors to make sure 
+your tests are not 
+affected.[22m[39m
+
+[31mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ
+»[39m[1m[41m 
+Unhandled Error [49m
+[22m[31mΓÄ»ΓÄ»ΓÄ»ΓÄ»Γ
+Ä»ΓÄ»ΓÄ»[39m
+[31m[1mError[22m: 
+[vitest-pool]: Failed 
+to start forks worker 
+for test files C:/User
+s/merug/Desktop/Secure
+-Transparent-Electroni
+c-Voting-System/projec
+t-voter/src/test/App.t
+est.jsx.[39m
+[90m [2mΓ¥»[22m nod
+e_modules/vitest/dist/
+chunks/cli-api.B7PN_QU
+v.js:[2m8046:94[22m
+[39m
+[90m [2mΓ¥»[22m pro
+cessTicksAndRejections
+ node:internal/process
+/task_queues:[2m95:5
+[22m[39m
+[90m [2mΓ¥»[22m 
+Pool.schedule node_mod
+ules/vitest/dist/chunk
+s/cli-api.B7PN_QUv.js:
+[2m8046:5[22m[39m
+
+[31m[1mCaused by: 
+Error[22m: require() 
+of ES Module C:\Users\
+merug\Desktop\Secure-T
+ransparent-Electronic-
+Voting-System\node_mod
+ules\@exodus\bytes\enc
+oding-lite.js from C:\
+Users\merug\Desktop\Se
+cure-Transparent-Elect
+ronic-Voting-System\no
+de_modules\html-encodi
+ng-sniffer\lib\html-en
+coding-sniffer.js not 
+supported.
+Instead change the 
+require of 
+encoding-lite.js in C:
+\Users\merug\Desktop\S
+ecure-Transparent-Elec
+tronic-Voting-System\n
+ode_modules\html-encod
+ing-sniffer\lib\html-e
+ncoding-sniffer.js to 
+a dynamic import() 
+which is available in 
+all CommonJS 
+modules.[39m
+[90m [2mΓ¥»[22m 
+Object.<anonymous> nod
+e_modules/html-encodin
+g-sniffer/lib/html-enc
+oding-sniffer.js:[2m2
+:41[22m[39m
+
+[31m[2mΓÄ»ΓÄ»ΓÄ»ΓÄ»Γ
+Ä»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ
+»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»Γ
+Ä»ΓÄ»ΓÄ»ΓÄ»[22m[39m
+[31m[1mSerialized 
+Error:[22m[39m 
+[90m{ code: 
+'ERR_REQUIRE_ESM' 
+}[39m
+[31mΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ
+»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»
+ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»Γ
+Ä»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ»ΓÄ
+»ΓÄ»ΓÄ»[39m
+
+
+[2m Test Files [22m [1m[32m8 passed[39m[22m[90m (8)[39m
+[2m      Tests [22m [1m[32m26 passed[39m[22m[90m (26)[39m
+[2m     Errors [22m [1m[31m1 error[39m[22m
+[2m   Start at [22m 00:28:37
+[2m   Duration [22m 6.65s[2m (transform 169ms, setup 0ms, import 3.64s, tests 1.16s, environment 1ms)[22m
+
+[1m[7m[35m HTML [39m[27m[22m [35mReport is generated[39m
+[2m       You can run [22m[1mnpx vite preview --outDir html[22m[2m to see the test results.[22m
