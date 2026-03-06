@@ -12,6 +12,20 @@ jobs:
   test-and-build:
     name: Run Tests
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: voting_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - name: Setup Node
@@ -22,7 +36,23 @@ jobs:
       - name: Install Dependencies
         run: npm run install:all
         
+      - name: Initialize Database
+        env:
+          DB_USER: postgres
+          DB_HOST: 127.0.0.1
+          DB_PASSWORD: password
+          DB_NAME: voting_db
+          DB_PORT: 5432
+        run: node backend-api/scripts/init_db_for_ci.js
+
       - name: Run Tests
+        env:
+          DB_USER: postgres
+          DB_HOST: 127.0.0.1
+          DB_PASSWORD: password
+          DB_NAME: voting_db
+          DB_PORT: 5432
+          JWT_SECRET: test_secret_key_123
         # Ensure your test scripts in package.json don't hang!
         run: npm run test:all
 
