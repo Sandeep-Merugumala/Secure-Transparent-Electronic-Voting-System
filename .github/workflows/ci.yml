@@ -77,7 +77,6 @@ jobs:
       # ==========================================
       - name: Deploy project-voter
         run: vercel --prod --token=${{ secrets.VERCEL_TOKEN }}
-        working-directory: ./project-voter
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_VOTER }}
@@ -87,7 +86,6 @@ jobs:
       # ==========================================
       - name: Deploy project-election-admin
         run: vercel --prod --token=${{ secrets.VERCEL_TOKEN }}
-        working-directory: ./project-election-admin
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_ELECTION_ADMIN }}
@@ -97,7 +95,6 @@ jobs:
       # ==========================================
       - name: Deploy project-observer
         run: vercel --prod --token=${{ secrets.VERCEL_TOKEN }}
-        working-directory: ./project-observer
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_OBSERVER }}
@@ -107,7 +104,6 @@ jobs:
       # ==========================================
       - name: Deploy project-sys-admin
         run: vercel --prod --token=${{ secrets.VERCEL_TOKEN }}
-        working-directory: ./project-sys-admin
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_SYS_ADMIN }}
@@ -117,7 +113,6 @@ jobs:
       # ==========================================
       - name: Deploy project-voter-registration
         run: vercel --prod --token=${{ secrets.VERCEL_TOKEN }}
-        working-directory: ./project-voter-registration
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_VOTER_REG }}
