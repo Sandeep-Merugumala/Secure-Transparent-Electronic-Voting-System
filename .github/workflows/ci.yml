@@ -1,0 +1,103 @@
+name: Deploy to Vercel and Render
+
+on:
+  push:
+    branches:
+      - main
+  pull_request: # Only run tests on PRs, not deployments
+    branches:
+      - main
+
+jobs:
+  test-and-build:
+    name: Run Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          
+      - name: Install Dependencies
+        run: npm run install:all
+        
+      - name: Run Tests
+        # Ensure your test scripts in package.json don't hang!
+        run: npm run test:all
+
+  deploy-frontends:
+    name: Deploy React Apps to Vercel
+    runs-on: ubuntu-latest
+    needs: test-and-build # Will only run if tests pass
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+        
+      # ==========================================
+      # 1. Deploy project-voter
+      # ==========================================
+      - name: Deploy project-voter
+        run: vercel --prod --token=${{ secrets.VERCEL_TOKEN }}
+        working-directory: ./project-voter
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_VOTER }}
+
+      # ==========================================
+      # 2. Deploy project-election-admin
+      # ==========================================
+      - name: Deploy project-election-admin
+        run: vercel --prod --token=${{ secrets.VERCEL_TOKEN }}
+        working-directory: ./project-election-admin
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_ELECTION_ADMIN }}
+
+      # ==========================================
+      # 3. Deploy project-observer
+      # ==========================================
+      - name: Deploy project-observer
+        run: vercel --prod --token=${{ secrets.VERCEL_TOKEN }}
+        working-directory: ./project-observer
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_OBSERVER }}
+
+      # ==========================================
+      # 4. Deploy project-sys-admin
+      # ==========================================
+      - name: Deploy project-sys-admin
+        run: vercel --prod --token=${{ secrets.VERCEL_TOKEN }}
+        working-directory: ./project-sys-admin
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_SYS_ADMIN }}
+
+      # ==========================================
+      # 5. Deploy project-voter-registration
+      # ==========================================
+      - name: Deploy project-voter-registration
+        run: vercel --prod --token=${{ secrets.VERCEL_TOKEN }}
+        working-directory: ./project-voter-registration
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_VOTER_REG }}
+
+  deploy-backend:
+    name: Trigger Render Deployment
+    runs-on: ubuntu-latest
+    needs: test-and-build # Will only run if tests pass
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      # Render provides a specific URL you ping to trigger a rebuild
+      - name: Trigger Render Deploy Hook
+        run: curl -X POST ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
