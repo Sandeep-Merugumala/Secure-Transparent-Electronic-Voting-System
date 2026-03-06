@@ -117,6 +117,15 @@ jobs:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_VOTER_REG }}
 
+      # ==========================================
+      # 6. Deploy project-reg-obs-app
+      # ==========================================
+      - name: Deploy project-reg-obs-app
+        run: vercel --prod --token=${{ secrets.VERCEL_TOKEN }}
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_REG_OBS_APP }}
+
   deploy-backend:
     name: Trigger Render Deployment
     runs-on: ubuntu-latest

@@ -6,15 +6,10 @@
   "type": "module",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "backend": "cd backend-api && npm run dev",
-    "admin": "cd project-election-admin && npm run dev",
-    "voter": "cd project-voter && npm run dev",
-    "observer": "cd project-observer && npm run dev",
-    "sysadmin": "cd project-sys-admin && npm run dev",
-    "registration": "cd project-voter-registration && npm run dev",
-    "install:all": "npm install && cd backend-api && npm install && cd ../project-election-admin && npm install --legacy-peer-deps && cd ../project-voter && npm install --legacy-peer-deps && cd ../project-observer && npm install --legacy-peer-deps && cd ../project-sys-admin && npm install --legacy-peer-deps && cd ../project-voter-registration && npm install --legacy-peer-deps",
+    "reg-obs": "cd project-reg-obs-app && npm run web",
+    "install:all": "npm install && cd backend-api && npm install && cd ../project-election-admin && npm install --legacy-peer-deps && cd ../project-voter && npm install --legacy-peer-deps && cd ../project-observer && npm install --legacy-peer-deps && cd ../project-sys-admin && npm install --legacy-peer-deps && cd ../project-voter-registration && npm install --legacy-peer-deps && cd ../project-reg-obs-app && npm install",
     "dev:admin": "npx concurrently \"npm run backend\" \"npm run admin\"",
-    "dev:all": "npx concurrently \"npm run backend\" \"npm run admin\" \"npm run voter\" \"npm run observer\" \"npm run sysadmin\" \"npm run registration\"",
+    "dev:all": "npx concurrently \"npm run backend\" \"npm run admin\" \"npm run voter\" \"npm run observer\" \"npm run sysadmin\" \"npm run registration\" \"npm run reg-obs\"",
     "test:ui": "npx vitest --ui",
     "test:all": "npx vitest run"
   },
