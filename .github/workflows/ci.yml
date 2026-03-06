@@ -76,7 +76,7 @@ jobs:
       # 1. Deploy project-voter
       # ==========================================
       - name: Deploy project-voter
-        run: vercel --prod --token=${{ secrets.VERCEL_TOKEN }}
+        run: vercel --prod --token=${{ secrets.VERCEL_TOKEN }} --cwd project-voter
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_VOTER }}
@@ -85,7 +85,7 @@ jobs:
       # 2. Deploy project-election-admin
       # ==========================================
       - name: Deploy project-election-admin
-        run: vercel --prod --token=${{ secrets.VERCEL_TOKEN }}
+        run: vercel --prod --token=${{ secrets.VERCEL_TOKEN }} --cwd project-election-admin
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_ELECTION_ADMIN }}
@@ -94,7 +94,7 @@ jobs:
       # 3. Deploy project-observer
       # ==========================================
       - name: Deploy project-observer
-        run: vercel --prod --token=${{ secrets.VERCEL_TOKEN }}
+        run: vercel --prod --token=${{ secrets.VERCEL_TOKEN }} --cwd project-observer
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_OBSERVER }}
@@ -103,7 +103,7 @@ jobs:
       # 4. Deploy project-sys-admin
       # ==========================================
       - name: Deploy project-sys-admin
-        run: vercel --prod --token=${{ secrets.VERCEL_TOKEN }}
+        run: vercel --prod --token=${{ secrets.VERCEL_TOKEN }} --cwd project-sys-admin
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_SYS_ADMIN }}
@@ -112,7 +112,7 @@ jobs:
       # 5. Deploy project-voter-registration
       # ==========================================
       - name: Deploy project-voter-registration
-        run: vercel --prod --token=${{ secrets.VERCEL_TOKEN }}
+        run: vercel --prod --token=${{ secrets.VERCEL_TOKEN }} --cwd project-voter-registration
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_VOTER_REG }}
@@ -121,7 +121,7 @@ jobs:
       # 6. Deploy project-reg-obs-app
       # ==========================================
       - name: Deploy project-reg-obs-app
-        run: vercel --prod --token=${{ secrets.VERCEL_TOKEN }}
+        run: vercel --prod --token=${{ secrets.VERCEL_TOKEN }} --cwd project-reg-obs-app
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_REG_OBS_APP }}

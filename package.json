@@ -10,6 +10,7 @@
     "install:all": "npm install && cd backend-api && npm install && cd ../project-election-admin && npm install --legacy-peer-deps && cd ../project-voter && npm install --legacy-peer-deps && cd ../project-observer && npm install --legacy-peer-deps && cd ../project-sys-admin && npm install --legacy-peer-deps && cd ../project-voter-registration && npm install --legacy-peer-deps && cd ../project-reg-obs-app && npm install",
     "dev:admin": "npx concurrently \"npm run backend\" \"npm run admin\"",
     "dev:all": "npx concurrently \"npm run backend\" \"npm run admin\" \"npm run voter\" \"npm run observer\" \"npm run sysadmin\" \"npm run registration\" \"npm run reg-obs\"",
+    "build:all": "cd project-election-admin && npm run build && cd ../project-voter && npm run build && cd ../project-observer && npm run build && cd ../project-sys-admin && npm run build && cd ../project-voter-registration && npm run build",
     "test:ui": "npx vitest --ui",
     "test:all": "npx vitest run"
   },
