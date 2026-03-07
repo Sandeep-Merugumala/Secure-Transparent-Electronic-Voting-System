@@ -7,7 +7,7 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "reg-obs": "cd project-reg-obs-app && npm run web",
-    "backend": "cd backend-api && npm start",
+    "backend": "cd backend-api && npm run dev",
     "admin": "cd project-election-admin && npm run dev",
     "voter": "cd project-voter && npm run dev",
     "observer": "cd project-observer && npm run dev",
