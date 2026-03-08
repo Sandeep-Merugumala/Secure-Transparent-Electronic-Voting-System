@@ -1,12 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
     View, Text, TouchableOpacity, ScrollView, Modal,
-    SafeAreaView, StyleSheet, Alert, Platform
+    SafeAreaView, StyleSheet, Alert
 } from 'react-native';
 import { useAccounts } from '../context/AccountContext';
 import { LinearGradient } from 'expo-linear-gradient';
-import { resetToScreen } from '../../App';
-import { API_URL } from '../constants/config';
 
 const ROLE_CONFIG = {
     citizen: { label: 'Citizen', emoji: '🗳️', color: '#2563EB', bg: '#EFF6FF', border: '#BFDBFE' },
@@ -19,46 +17,11 @@ const getInitials = (name = '') =>
 const ProfileScreen = ({ navigation }) => {
     const { accounts, activeIndex, activeAccount, switchAccount, removeAccount, clearAll } = useAccounts();
     const [switcherVisible, setSwitcherVisible] = useState(false);
-    const [confirmModal, setConfirmModal] = useState({ visible: false, title: '', message: '', onConfirm: null });
-    const [fetchedVoterId, setFetchedVoterId] = useState(null);
 
-    // If there's no active account (after logout), go back to Landing
-    useEffect(() => {
-        if (!activeAccount) {
-            resetToScreen('Landing');
-        } else {
-            // Re-check voter_id gracefully via the updated eligibility endpoint
-            if (activeAccount.appRole === 'citizen') {
-                const identityParam = activeAccount.user?.mobile || activeAccount.user?.email;
-                if (identityParam) {
-                    const checkVoterId = async () => {
-                        try {
-                            const url = `${API_URL || 'http://localhost:5000'}/api/registration/check-eligibility?mobile=${identityParam}`;
-                            console.log("Checking voter ID for URL:", url);
-                            const res = await fetch(url);
-                            console.log("Voter ID fetch status:", res.status);
-
-                            if (res.ok) {
-                                const data = await res.json();
-                                console.log("Voter ID fetch data:", data);
-                                if (data.voter_id) {
-                                    setFetchedVoterId(data.voter_id);
-                                } else {
-                                    setFetchedVoterId(null);
-                                }
-                            }
-                        } catch (e) {
-                            console.log('Could not fetch voter ID on profile load:', e);
-                        }
-                    };
-                    checkVoterId();
-                }
-            }
-        }
-    }, [activeAccount]);
-
-    // Don't render while navigating away
-    if (!activeAccount) return null;
+    if (!activeAccount) {
+        navigation.replace('Landing');
+        return null;
+    }
 
     const { user, appRole } = activeAccount;
     const config = ROLE_CONFIG[appRole] || ROLE_CONFIG.citizen;
@@ -67,31 +30,23 @@ const ProfileScreen = ({ navigation }) => {
     const displayEmail = user?.email || user?.mobile || '—';
 
     const handleLogout = () => {
-        setConfirmModal({
-            visible: true,
-            title: 'Logout',
-            message: `Are you sure you want to log out of your ${config.label} account?`,
-            onConfirm: async () => {
-                const count = await removeAccount(activeIndex);
-                if (count === 0) {
-                    resetToScreen('Landing');
-                } else {
-                    resetToScreen('Dashboard');
+        Alert.alert(
+            'Logout',
+            `Log out of ${displayName} (${config.label})?`,
+            [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                    text: 'Logout', style: 'destructive', onPress: async () => {
+                        const remaining = await removeAccount(activeIndex);
+                        if (remaining === 0) {
+                            navigation.reset({ index: 0, routes: [{ name: 'Landing' }] });
+                        } else {
+                            navigation.goBack();
+                        }
+                    }
                 }
-            }
-        });
-    };
-
-    const handleLogoutAll = () => {
-        setConfirmModal({
-            visible: true,
-            title: 'Logout All',
-            message: 'Are you sure you want to sign out of all your accounts?',
-            onConfirm: async () => {
-                await clearAll();
-                resetToScreen('Landing');
-            }
-        });
+            ]
+        );
     };
 
     const handleSwitchAccount = async (idx) => {
@@ -147,17 +102,6 @@ const ProfileScreen = ({ navigation }) => {
                             {config.label}
                         </Text>
                     </View>
-                    {appRole === 'citizen' && fetchedVoterId && (
-                        <>
-                            <View style={styles.divider} />
-                            <View style={styles.infoRow}>
-                                <Text style={styles.infoLabel}>Voter ID (EPIC)</Text>
-                                <Text style={[styles.infoValue, { color: '#059669', letterSpacing: 1, fontWeight: '800' }]}>
-                                    {fetchedVoterId}
-                                </Text>
-                            </View>
-                        </>
-                    )}
                     {appRole === 'observer' && user?.role && (
                         <>
                             <View style={styles.divider} />
@@ -211,54 +155,11 @@ const ProfileScreen = ({ navigation }) => {
                     )}
                 </View>
 
-                {/* Logout Options */}
-                <View style={{ paddingHorizontal: 16, marginTop: 24, gap: 12 }}>
-                    <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
-                        <Text style={styles.logoutText}>🚪  Logout This Account</Text>
-                    </TouchableOpacity>
-
-                    {accounts.length > 1 && (
-                        <TouchableOpacity style={styles.clearAllBtn} onPress={handleLogoutAll}>
-                            <Text style={styles.clearAllText}>🧹  Logout All Accounts</Text>
-                        </TouchableOpacity>
-                    )}
-                </View>
+                {/* Logout */}
+                <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
+                    <Text style={styles.logoutText}>🚪  Logout This Account</Text>
+                </TouchableOpacity>
             </ScrollView>
-
-            {/* Custom Confirm Modal */}
-            <Modal
-                visible={confirmModal.visible}
-                transparent={true}
-                animationType="fade"
-                onRequestClose={() => setConfirmModal({ ...confirmModal, visible: false })}
-            >
-                <View style={styles.modalOverlay}>
-                    <View style={styles.modalContent}>
-                        <View style={styles.modalIconContainer}>
-                            <Text style={styles.modalIcon}>🚪</Text>
-                        </View>
-                        <Text style={styles.modalTitle}>{confirmModal.title}</Text>
-                        <Text style={styles.modalMessage}>{confirmModal.message}</Text>
-                        <View style={styles.modalButtons}>
-                            <TouchableOpacity
-                                style={styles.modalCancelBtn}
-                                onPress={() => setConfirmModal({ ...confirmModal, visible: false })}
-                            >
-                                <Text style={styles.modalCancelText}>Cancel</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                                style={styles.modalConfirmBtn}
-                                onPress={() => {
-                                    setConfirmModal({ ...confirmModal, visible: false });
-                                    if (confirmModal.onConfirm) confirmModal.onConfirm();
-                                }}
-                            >
-                                <Text style={styles.modalConfirmText}>Logout</Text>
-                            </TouchableOpacity>
-                        </View>
-                    </View>
-                </View>
-            </Modal>
         </SafeAreaView>
     );
 };
@@ -291,23 +192,8 @@ const styles = StyleSheet.create({
     switchTag: { fontSize: 12, fontWeight: '600', color: '#64748B' },
     addAccountBtn: { marginTop: 8, padding: 12, borderRadius: 10, borderWidth: 1.5, borderColor: '#CBD5E1', borderStyle: 'dashed', alignItems: 'center' },
     addAccountText: { color: '#2563EB', fontWeight: '600', fontSize: 14 },
-    logoutBtn: { backgroundColor: '#FEF2F2', borderRadius: 14, padding: 16, alignItems: 'center', borderWidth: 1, borderColor: '#FECACA' },
+    logoutBtn: { marginHorizontal: 16, marginTop: 24, backgroundColor: '#FEF2F2', borderRadius: 14, padding: 16, alignItems: 'center', borderWidth: 1, borderColor: '#FECACA' },
     logoutText: { color: '#DC2626', fontWeight: '700', fontSize: 15 },
-    clearAllBtn: { backgroundColor: '#F1F5F9', borderRadius: 14, padding: 16, alignItems: 'center', borderWidth: 1, borderColor: '#E2E8F0' },
-    clearAllText: { color: '#475569', fontWeight: '700', fontSize: 15 },
-
-    // Modal Styles
-    modalOverlay: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.6)', justifyContent: 'center', alignItems: 'center', padding: 20 },
-    modalContent: { backgroundColor: '#fff', borderRadius: 24, padding: 24, width: '100%', maxWidth: 360, alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.15, shadowRadius: 24, elevation: 10 },
-    modalIconContainer: { width: 64, height: 64, borderRadius: 32, backgroundColor: '#FEF2F2', justifyContent: 'center', alignItems: 'center', marginBottom: 16 },
-    modalIcon: { fontSize: 32 },
-    modalTitle: { fontSize: 22, fontWeight: '800', color: '#1E293B', marginBottom: 8, textAlign: 'center' },
-    modalMessage: { fontSize: 16, color: '#64748B', textAlign: 'center', marginBottom: 28, lineHeight: 22 },
-    modalButtons: { flexDirection: 'row', gap: 12, width: '100%' },
-    modalCancelBtn: { flex: 1, paddingVertical: 14, borderRadius: 14, backgroundColor: '#F1F5F9', alignItems: 'center' },
-    modalCancelText: { fontSize: 16, fontWeight: '700', color: '#64748B' },
-    modalConfirmBtn: { flex: 1, paddingVertical: 14, borderRadius: 14, backgroundColor: '#EF4444', alignItems: 'center', shadowColor: '#EF4444', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 4 },
-    modalConfirmText: { fontSize: 16, fontWeight: '700', color: '#fff' }
 });
 
 export default ProfileScreen;
