@@ -76,15 +76,13 @@ export const AccountProvider = ({ children }) => {
 
     /** Remove one account. Returns remaining count. */
     const removeAccount = useCallback(async (idx) => {
-        setAccounts(prev => {
-            const next = prev.filter((_, i) => i !== idx);
-            const newIdx = next.length > 0 ? 0 : 0;
-            setActiveIndex(newIdx);
-            persist(next, newIdx);
-            return next;
-        });
-        return accounts.length - 1;
-    }, [accounts.length, persist]);
+        const next = accounts.filter((_, i) => i !== idx);
+        const newIdx = 0;
+        setAccounts(next);
+        setActiveIndex(newIdx);
+        await persist(next, newIdx);
+        return next.length;
+    }, [accounts, persist]);
 
     /** Clear ALL sessions */
     const clearAll = useCallback(async () => {

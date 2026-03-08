@@ -14,7 +14,7 @@ const IdentityCheck = ({ nextStep, prevStep }) => {
         ? Object.keys(locationData[formData.state].districts)
         : [];
     const constituencies = formData.state && formData.district && locationData[formData.state]?.districts[formData.district]
-        ? locationData[formData.state].districts[formData.district].map(c => c.name)
+        ? locationData[formData.state].districts[formData.district].map(c => `${c.name} - ${c.number}`)
         : [];
 
     const handleNext = () => {

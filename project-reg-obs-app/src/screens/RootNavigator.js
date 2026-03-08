@@ -13,9 +13,8 @@ import ProfileScreen from './ProfileScreen';
 const Stack = createNativeStackNavigator();
 
 const RootNavigator = () => {
-    const { isReady, activeAccount } = useAccounts();
+    const { isReady, accounts } = useAccounts();
 
-    // Show nothing while AsyncStorage is loading
     if (!isReady) {
         return (
             <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F8FAFC' }}>
@@ -24,11 +23,12 @@ const RootNavigator = () => {
         );
     }
 
+    const initialRoute = accounts.length > 0 ? 'Dashboard' : 'Landing';
+
     return (
         <Stack.Navigator
             screenOptions={{ headerShown: false, animation: 'fade' }}
-            // If a saved session exists skip Landing/Login entirely
-            initialRouteName={activeAccount ? 'Dashboard' : 'Landing'}
+            initialRouteName={initialRoute}
         >
             <Stack.Screen name="Landing" component={LandingScreen} />
             <Stack.Screen name="Login" component={LoginScreen} />
@@ -36,7 +36,6 @@ const RootNavigator = () => {
             <Stack.Screen
                 name="Dashboard"
                 component={DashboardScreen}
-                // Prevent going back to Login/Landing from Dashboard
                 options={{ gestureEnabled: false }}
             />
             <Stack.Screen

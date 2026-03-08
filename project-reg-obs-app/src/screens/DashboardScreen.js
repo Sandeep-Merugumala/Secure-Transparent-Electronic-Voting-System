@@ -1,13 +1,15 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useAccounts } from '../context/AccountContext';
 import { LinearGradient } from 'expo-linear-gradient';
+import { resetToScreen } from '../../App';
 
 // Citizen screens
 import CitizenHomeScreen from './dashboard/CitizenHomeScreen';
 import RegisterScreen from './RegisterScreen';
 import TrackStatusScreen from './TrackStatusScreen';
+import ProfileScreen from './ProfileScreen';
 
 // Observer screens
 import ObserverHomeScreen from './dashboard/ObserverHomeScreen';
@@ -88,14 +90,9 @@ const CitizenDashboard = ({ navigation }) => (
                 options={{ tabBarIcon: ({ focused, color }) => <TabIcon emoji="🏠" label="Home" focused={focused} color={color} /> }}
             />
             <Tab.Screen
-                name="Register"
-                component={RegisterScreen}
-                options={{ tabBarIcon: ({ focused, color }) => <TabIcon emoji="📝" label="Register" focused={focused} color={color} /> }}
-            />
-            <Tab.Screen
-                name="TrackStatus"
-                component={TrackStatusScreen}
-                options={{ tabBarIcon: ({ focused, color }) => <TabIcon emoji="🔍" label="Track" focused={focused} color={color} /> }}
+                name="Profile"
+                component={ProfileScreen}
+                options={{ tabBarIcon: ({ focused, color }) => <TabIcon emoji="👤" label="Profile" focused={focused} color={color} /> }}
             />
         </Tab.Navigator>
     </View>
@@ -146,10 +143,14 @@ const ObserverDashboard = ({ navigation }) => (
 const DashboardScreen = ({ navigation }) => {
     const { activeAccount } = useAccounts();
 
-    if (!activeAccount) {
-        navigation.replace('Landing');
-        return null;
-    }
+    // When logout clears accounts, activeAccount becomes null → go to Landing.
+    useEffect(() => {
+        if (!activeAccount) {
+            resetToScreen('Landing');
+        }
+    }, [activeAccount]);
+
+    if (!activeAccount) return null;
 
     if (activeAccount.appRole === 'observer') {
         return <ObserverDashboard navigation={navigation} />;
