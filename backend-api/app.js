@@ -596,14 +596,26 @@ app.post('/api/voter/login', async (req, res) => {
             return res.status(401).json({ error: 'Invalid mobile number or password' });
         }
 
+        const userPayload = {
+            id: voterAuth.id,
+            name: voterAuth.full_name,
+            mobile: voterAuth.mobile,
+            email: voterAuth.email
+        };
+
+        try {
+            const { pool } = require('./config/db');
+            const voterCheck = await pool.query('SELECT id FROM voters WHERE mobile = $1', [voterAuth.mobile]);
+            if (voterCheck.rows.length > 0) {
+                userPayload.voter_id = voterCheck.rows[0].id;
+            }
+        } catch (checkErr) {
+            console.error("Error checking voter ID on login:", checkErr);
+        }
+
         res.json({
             success: true,
-            user: {
-                id: voterAuth.id,
-                name: voterAuth.full_name,
-                mobile: voterAuth.mobile,
-                email: voterAuth.email
-            }
+            user: userPayload
         });
     } catch (err) {
         console.error("Login Error:", err);
@@ -1058,6 +1070,59 @@ const generateReferenceId = () => {
     }
     return result;
 };
+
+// 1.5 Check if Mobile already has a pending or approved registration (Prevent Multiple Applications)
+app.get('/api/registration/check-eligibility', async (req, res) => {
+    const { mobile } = req.query;
+    if (!mobile) {
+        return res.status(400).json({ error: 'Mobile number is required to check eligibility' });
+    }
+
+    try {
+        const { pool } = require('./config/db');
+
+        // 1. Check if they are already an approved voter in 'voters' table
+        const voterCheck = await pool.query('SELECT id, status, name FROM voters WHERE mobile = $1', [mobile]);
+        if (voterCheck.rows.length > 0) {
+            return res.json({
+                eligible: false,
+                voter_id: voterCheck.rows[0].id,
+                reason: `You are already a registered voter (${voterCheck.rows[0].name}). Multiple registrations are not allowed.`
+            });
+        }
+
+        // 2. Check the most recent application in 'voter_registrations'
+        const regCheck = await pool.query(
+            "SELECT status FROM voter_registrations WHERE mobile = $1 ORDER BY created_at DESC LIMIT 1",
+            [mobile]
+        );
+
+        if (regCheck.rows.length > 0) {
+            const latestStatus = regCheck.rows[0].status;
+
+            if (latestStatus === 'PENDING') {
+                return res.json({
+                    eligible: false,
+                    reason: 'You already have a PENDING voter registration application. Please wait for it to be processed or track its status.'
+                });
+            } else if (latestStatus === 'APPROVED') {
+                // Secondary check in case they are approved but not fully migrated to 'voters' table yet
+                return res.json({
+                    eligible: false,
+                    reason: 'Your application has already been APPROVED. Multiple registrations are not allowed.'
+                });
+            }
+            // If REJECTED, they are eligible to apply again.
+        }
+
+        // 3. Allowed to register
+        res.json({ eligible: true });
+
+    } catch (err) {
+        console.error("Eligibility Check Error:", err);
+        res.status(500).json({ error: 'Failed to verify eligibility' });
+    }
+});
 
 // 2. Submit Enrollment (Face & Full Details)
 app.post('/api/registration/submit', async (req, res) => {
