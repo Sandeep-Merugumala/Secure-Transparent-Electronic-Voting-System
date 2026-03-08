@@ -21,6 +21,7 @@ const { createConstituencyTable } = require('./models/Constituency');
 const { createElectoralRollTable } = require('./models/ElectoralRoll');
 const { createRecoveryTable } = require('./models/RecoveryRequest');
 const { createSysAdminTable } = require('./models/SysAdmin');
+const P2PService = require('./utils/P2PService');
 
 
 
@@ -121,6 +122,16 @@ checkDbConnection().then(async () => {
         `);
         console.log("✅ All Session Tables Initialized (voter, admin, sysadmin, observer).");
 
+        // External Storage Table (User Story 3.10)
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS external_metadata (
+                hash VARCHAR(64) PRIMARY KEY,
+                data JSONB NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        `);
+        console.log("✅ External Metadata Table Initialized.");
+
         // Seed default Observer account
         createObserver('observer1', 'securepass', 'Election Observer One');
 
@@ -137,6 +148,13 @@ checkDbConnection().then(async () => {
 });
 
 // Start the server
-app.listen(PORT, () => {
+app.listen(PORT, async () => {
     console.log(`Server running on port ${PORT}`);
+    
+    // Automatically join the cluster (User Story 3.8)
+    try {
+        await P2PService.discoverPeers();
+    } catch (err) {
+        console.error("P2P Discovery failed on startup:", err);
+    }
 });

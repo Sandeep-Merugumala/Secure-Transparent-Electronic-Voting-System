@@ -1,4 +1,4 @@
-const ValidationNode = require('../utils/ValidationNode');
+const SmartContract = require('../utils/SmartContract');
 
 /**
  * Mempool Service (Epic 3)

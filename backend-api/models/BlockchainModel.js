@@ -49,9 +49,37 @@ const getAllBlocks = async () => {
     return rows;
 };
 
+const replaceChain = async (newBlocks) => {
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        // REPEATABLE: Clear existing ledger safely
+        await client.query('TRUNCATE TABLE blockchain_ledger RESTART IDENTITY');
+        
+        for (const block of newBlocks) {
+            const { block_number, previous_hash, merkle_root, nonce, block_hash, transactions } = block;
+            await client.query(`
+                INSERT INTO blockchain_ledger 
+                (block_number, previous_hash, merkle_root, nonce, block_hash, transactions) 
+                VALUES ($1, $2, $3, $4, $5, $6)`,
+                [block_number, previous_hash, merkle_root, nonce, block_hash, JSON.stringify(transactions)]
+            );
+        }
+        await client.query('COMMIT');
+        return true;
+    } catch (err) {
+        await client.query('ROLLBACK');
+        console.error("Failed to replace chain:", err);
+        throw err;
+    } finally {
+        client.release();
+    }
+};
+
 module.exports = {
     createBlockchainTable,
     saveBlock,
     getLastBlock,
-    getAllBlocks
+    getAllBlocks,
+    replaceChain
 };
