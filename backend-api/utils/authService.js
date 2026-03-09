@@ -2,7 +2,7 @@ const jwt = require('jsonwebtoken');
 const { pool } = require('../config/db');
 
 // Secret Key (In prod, use env variable)
-const JWT_SECRET = process.env.JWT_SECRET;
+const JWT_SECRET = process.env.JWT_SECRET || (process.env.NODE_ENV === 'production' ? null : 'securevote_secret_key_123');
 if (!JWT_SECRET && process.env.NODE_ENV === 'production') {
     throw new Error('JWT_SECRET environment variable is required in production');
 }

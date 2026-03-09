@@ -103,6 +103,7 @@ class SmartContract {
         const sanitizedTx = {
             transaction_id: BlockchainUtils.hash(auth_token + signature + Date.now()),
             voter_id_hash: voter_id_hash,
+            candidate_id: vote, // Keep actual candidate ID for indexing
             vote_hash: BlockchainUtils.hash(vote), // Store hash of vote on-chain
             constituency: constituency,
             timestamp: new Date().toISOString(),

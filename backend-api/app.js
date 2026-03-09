@@ -377,8 +377,8 @@ app.post('/api/admin/inject-fake-vote', async (req, res) => {
         // This query forcibly inserts a vote directly into the database,
         // bypassing the Blind Signature verification and Issued Token checks.
         await pool.query(`
-            INSERT INTO votes (voter_id, candidate_id, constituency, transaction_hash)
-            VALUES ($1, 'FAKE_CANDIDATE', 'SYSTEM_ROOT', $2)
+            INSERT INTO votes (voter_id, candidate_id, constituency, transaction_hash, prev_hash)
+            VALUES ($1, 'FAKE_CANDIDATE', 'SYSTEM_ROOT', $2, '0000000000000000000000000000000000000000000000000000000000000000')
         `, [fakeVoterId, uuid]);
 
         res.json({ success: true, message: 'Fake vote injected. Watchdog will catch this.' });

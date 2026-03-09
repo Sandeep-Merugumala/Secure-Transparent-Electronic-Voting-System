@@ -218,6 +218,12 @@ class BlockchainService {
                     }
                     return false;
                 }
+            } else if (i === 0 && !blocksToVerify) {
+                // If we are verifying the full chain from DB, the FIRST block in the set MUST be Block #0
+                const errorMsg = `TAMPER DETECTED: Root block must be Block #0`;
+                this.lastIntegrityStatus.isValid = false;
+                this.lastIntegrityStatus.error = errorMsg;
+                return false;
             } else if (i > 0) {
                 // Linkage check only if we have a previous block in the CURRENT array
                 const prevBlock = blocks[i - 1];
