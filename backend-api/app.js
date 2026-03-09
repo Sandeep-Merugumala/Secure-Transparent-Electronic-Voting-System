@@ -1375,7 +1375,7 @@ app.get('/api/voter/ballot/:voterId', async (req, res) => {
 
 // Verify Voter ID (Encrypted)
 const CryptoJS = require('crypto-js');
-const SECRET_KEY = "SECURE_VOTING_NFC_SECRET"; // In prod, use env var
+const SECRET_KEY = process.env.NFC_SECRET_KEY || "SECURE_VOTING_NFC_SECRET"; // In prod, use env var
 
 app.post('/api/verify-voter', async (req, res) => {
     let { voterId } = req.body;

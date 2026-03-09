@@ -5,7 +5,7 @@ export default defineConfig({
         // In Vitest 3.2+, 'projects' replaces the old 'workspace' config
         projects: [
             'project-voter/vite.config.js',
-            'backend-api/vitest.config.mjs'
+            'backend-api/vitest.config.js'
         ],
         reporters: ['default', 'html'], // Combined reports for the whole election system
     }
