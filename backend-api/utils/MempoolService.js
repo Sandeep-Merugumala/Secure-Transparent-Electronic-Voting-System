@@ -1,4 +1,4 @@
-// Native fetch used (Node 18+)
+const P2PService = require('./P2PService');
 
 class MempoolService {
     static async add(voteData, sourceIp) {
@@ -8,25 +8,8 @@ class MempoolService {
 
     static async broadcastBlock(block) {
         console.log(`[P2P] Broadcasting Block #${block.id} (${block.transaction_hash}) to peers...`);
-        // Simulation of peers
-        const peers = [
-            'http://localhost:8082',
-            'http://localhost:8083' // Example inactive peers
-        ];
-
-        peers.forEach(async (peer) => {
-            try {
-                await fetch(`${peer}/api/p2p/block`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ block })
-                });
-                console.log(`   -> Sent to ${peer}`);
-            } catch (err) {
-                // Ignore connection errors for simulation
-                // console.log(`   -> Failed to send to ${peer}`);
-            }
-        });
+        // Use the formal Peer Discovery service (User Story 3.8)
+        await P2PService.broadcastBlock(block);
     }
 }
 

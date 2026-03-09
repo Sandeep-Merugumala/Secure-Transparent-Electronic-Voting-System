@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "start": "concurrently \"npx tailwindcss -i ./global.css -o ./output.css --watch\" \"expo start\"",
-    "android": "concurrently \"npx tailwindcss -i ./global.css -o ./output.css --watch\" \"expo start --android\"",
-    "ios": "concurrently \"npx tailwindcss -i ./global.css -o ./output.css --watch\" \"expo start --ios\"",
-    "web": "concurrently \"npx tailwindcss -i ./global.css -o ./output.css --watch\" \"expo start --web\""
+    "start": "concurrently \"npx tailwindcss -i ./global.css -o ./output.css --watch\" \"npx expo start\"",
+    "android": "concurrently \"npx tailwindcss -i ./global.css -o ./output.css --watch\" \"npx expo start --android\"",
+    "ios": "concurrently \"npx tailwindcss -i ./global.css -o ./output.css --watch\" \"npx expo start --ios\"",
+    "web": "concurrently \"npx tailwindcss -i ./global.css -o ./output.css --watch\" \"npx expo start --web\""
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",

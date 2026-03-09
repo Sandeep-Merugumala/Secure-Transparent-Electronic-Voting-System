@@ -44,7 +44,10 @@ const { addConstituency, getAllConstituencies, deleteConstituency } = require('.
 const { findCitizen } = require('./models/ElectoralRoll');
 const { createRecoveryRequest, getRecoveryRequest, updateRecoveryStatus, getAllRecoveryRequests } = require('./models/RecoveryRequest');
 const { loadOrGenerateKeys, getPublicKey, getPrivateKey } = require('./utils/encryption_keys');
+const BlockchainService = require('./services/BlockchainService');
 const MempoolService = require('./utils/MempoolService');
+const SmartContract = require('./utils/SmartContract');
+const P2PService = require('./utils/P2PService');
 const BlindSignature = require('./utils/BlindSignature');
 const { pool } = require('./config/db');
 
@@ -374,8 +377,8 @@ app.post('/api/admin/inject-fake-vote', async (req, res) => {
         // This query forcibly inserts a vote directly into the database,
         // bypassing the Blind Signature verification and Issued Token checks.
         await pool.query(`
-            INSERT INTO votes (voter_id, candidate_id, constituency, transaction_hash)
-            VALUES ($1, 'FAKE_CANDIDATE', 'SYSTEM_ROOT', $2)
+            INSERT INTO votes (voter_id, candidate_id, constituency, transaction_hash, prev_hash)
+            VALUES ($1, 'FAKE_CANDIDATE', 'SYSTEM_ROOT', $2, '0000000000000000000000000000000000000000000000000000000000000000')
         `, [fakeVoterId, uuid]);
 
         res.json({ success: true, message: 'Fake vote injected. Watchdog will catch this.' });
@@ -645,15 +648,43 @@ app.get('/api/election/status', async (req, res) => {
 
 // --- P2P & INTEGRITY ROUTES ---
 
-// Receive Block from Peer (Simulation)
+// Receive Block from Peer (User Story 3.9: Conflict Resolution)
 app.post('/api/p2p/block', async (req, res) => {
     const { block } = req.body;
-    // In a real P2P system, we would:
-    // 1. Validate the block hash (PoW or Signature)
-    // 2. Validate prev_hash matches our last block
-    // 3. Add to our chain if valid
-    console.log(`[P2P] Received block ${block.transaction_hash} from peer.`);
-    res.json({ success: true, message: 'Block received' });
+    const peerUrl = req.body.peerUrl || `http://${req.ip}:5000`; // Best effort to identify peer
+
+    if (block) {
+        BlockchainService.handleIncomingBlock(block, peerUrl)
+            .catch(e => console.error("[P2P] Block processing failed:", e));
+    }
+    
+    res.json({ success: true, message: 'Block received for processing' });
+});
+
+// GET Full Chain (User Story 3.9: Syncing)
+app.get('/api/p2p/chain', async (req, res) => {
+    try {
+        const { getAllBlocks } = require('./models/BlockchainModel');
+        const chain = await getAllBlocks();
+        res.json({ success: true, chain });
+    } catch (err) {
+        res.status(500).json({ error: 'Failed to fetch chain' });
+    }
+});
+
+// GET Peers List (User Story 3.8)
+app.get('/api/p2p/peers', (req, res) => {
+    res.json({ success: true, peers: P2PService.getPeers() });
+});
+
+// JOIN Network (User Story 3.8)
+app.post('/api/p2p/join', (req, res) => {
+    const { url } = req.body;
+    if (P2PService.addPeer(url)) {
+        res.json({ success: true, message: 'Added to peer list' });
+    } else {
+        res.json({ success: true, message: 'Already in peer list or invalid URL' });
+    }
 });
 
 // 3.5 Integrity Alert Monitoring Endpoint
@@ -1344,7 +1375,7 @@ app.get('/api/voter/ballot/:voterId', async (req, res) => {
 
 // Verify Voter ID (Encrypted)
 const CryptoJS = require('crypto-js');
-const SECRET_KEY = "SECURE_VOTING_NFC_SECRET"; // In prod, use env var
+const SECRET_KEY = process.env.NFC_SECRET_KEY || "SECURE_VOTING_NFC_SECRET"; // In prod, use env var
 
 app.post('/api/verify-voter', async (req, res) => {
     let { voterId } = req.body;
@@ -1481,12 +1512,13 @@ app.post('/api/vote', electionPhaseMiddleware, async (req, res) => {
     }
 
     try {
-        // Verify: s^e % n == token
-        // Important: auth_token is the UNBLINDED message (BigInt string)
-        const isValid = BlindSignature.verify(auth_token, signature);
-
-        if (!isValid) {
-            return res.status(401).json({ error: 'Invalid Blind Signature' });
+        // --- SMART CONTRACT VALIDATION (Requirement 3.7.1.1) ---
+        // Synchronously validate the vote before processing further
+        const contractResult = await SmartContract.invokeVote({ vote, auth_token, signature, constituency });
+        
+        if (!contractResult.isValid) {
+            console.warn(`[SmartContract] REJECTED vote from ${req.ip}: ${contractResult.error}`);
+            return res.status(401).json({ error: contractResult.error });
         }
 
         // --- EPIC 3: Blockchain Shadowing ---
