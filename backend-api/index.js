@@ -1,6 +1,6 @@
 // Main entry point for the backend server
 const app = require('./app');
-require('dotenv').config();
+require('dotenv').config({ path: require('path').resolve(__dirname, '.env') });
 
 // Import database connection check
 const { checkDbConnection } = require('./config/db');
@@ -16,10 +16,12 @@ const { createVoteTable } = require('./models/Vote');
 // Import new models for extended functionality
 const { createAdminTable } = require('./models/Admin');
 const { createElectionTable } = require('./models/Election');
+const { createElectionHistoryTable } = require('./models/ElectionHistory');
 const { createConstituencyTable } = require('./models/Constituency');
 const { createElectoralRollTable } = require('./models/ElectoralRoll');
 const { createRecoveryTable } = require('./models/RecoveryRequest');
 const { createSysAdminTable } = require('./models/SysAdmin');
+const P2PService = require('./utils/P2PService');
 
 
 
@@ -41,10 +43,94 @@ checkDbConnection().then(async () => {
         // Initialize new tables
         await createAdminTable();
         await createElectionTable();
+        await createElectionHistoryTable();
         await createConstituencyTable();
         await createElectoralRollTable();
         await createRecoveryTable();
         await createSysAdminTable();
+
+        // ============================================================
+        // SESSION TABLES - Critical for JWT auth on all portals.
+        // These are created here to ensure they exist in production
+        // (Render/Neon DB) automatically on every server start.
+        // ============================================================
+        const { pool } = require('./config/db');
+
+        // Ensure voters.mobile is unique so voter_sessions can reference it
+        try {
+            await pool.query('ALTER TABLE voters ADD CONSTRAINT voters_mobile_unique UNIQUE (mobile);');
+            console.log("Added UNIQUE constraint to voters.mobile");
+        } catch (err) {
+            // Error 42P07 means constraint already exists, just ignore it.
+        }
+
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS voter_sessions (
+                session_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                voter_id VARCHAR(255) REFERENCES voters(mobile) ON DELETE CASCADE,
+                token_hash VARCHAR(255) NOT NULL,
+                device_hash VARCHAR(255),
+                ip_address VARCHAR(45),
+                user_agent TEXT,
+                is_active BOOLEAN DEFAULT TRUE,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                last_active_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                expires_at TIMESTAMP NOT NULL
+            );
+        `);
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS admin_sessions (
+                session_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                admin_id INTEGER REFERENCES admins(id) ON DELETE CASCADE,
+                token_hash VARCHAR(255) NOT NULL,
+                device_hash VARCHAR(255),
+                ip_address VARCHAR(45),
+                user_agent TEXT,
+                is_active BOOLEAN DEFAULT TRUE,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                last_active_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                expires_at TIMESTAMP NOT NULL
+            );
+        `);
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS sysadmin_sessions (
+                session_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                sysadmin_id INTEGER REFERENCES sys_admins(id) ON DELETE CASCADE,
+                token_hash VARCHAR(255) NOT NULL,
+                device_hash VARCHAR(255),
+                ip_address VARCHAR(45),
+                user_agent TEXT,
+                is_active BOOLEAN DEFAULT TRUE,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                last_active_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                expires_at TIMESTAMP NOT NULL
+            );
+        `);
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS observer_sessions (
+                session_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                observer_id INTEGER REFERENCES observers(id) ON DELETE CASCADE,
+                token_hash VARCHAR(255) NOT NULL,
+                device_hash VARCHAR(255),
+                ip_address VARCHAR(45),
+                user_agent TEXT,
+                is_active BOOLEAN DEFAULT TRUE,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                last_active_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                expires_at TIMESTAMP NOT NULL
+            );
+        `);
+        console.log("✅ All Session Tables Initialized (voter, admin, sysadmin, observer).");
+
+        // External Storage Table (User Story 3.10)
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS external_metadata (
+                hash VARCHAR(64) PRIMARY KEY,
+                data JSONB NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        `);
+        console.log("✅ External Metadata Table Initialized.");
 
         // Seed default Observer account
         createObserver('observer1', 'securepass', 'Election Observer One');
@@ -62,6 +148,13 @@ checkDbConnection().then(async () => {
 });
 
 // Start the server
-app.listen(PORT, () => {
+app.listen(PORT, async () => {
     console.log(`Server running on port ${PORT}`);
+    
+    // Automatically join the cluster (User Story 3.8)
+    try {
+        await P2PService.discoverPeers();
+    } catch (err) {
+        console.error("P2P Discovery failed on startup:", err);
+    }
 });

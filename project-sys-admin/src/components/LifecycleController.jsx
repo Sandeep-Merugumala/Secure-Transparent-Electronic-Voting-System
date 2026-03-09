@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import API_BASE from '../config/api';
+import { api } from '../utils/api';
 import { Play, Pause, AlertTriangle, CheckCircle, RefreshCw } from 'lucide-react';
 
 const LifecycleController = () => {
@@ -11,7 +13,7 @@ const LifecycleController = () => {
 
     const fetchStatus = async () => {
         try {
-            const res = await fetch(`http://${window.location.hostname}:5000/api/election/status`);
+            const res = await fetch(`${API_BASE}/api/election/status`);
             const data = await res.json();
             setStatus(data);
         } catch (err) {
@@ -23,9 +25,10 @@ const LifecycleController = () => {
         if (!window.confirm(`Are you sure you want to switch to ${newPhase} phase?`)) return;
         setLoading(true);
         try {
-            await fetch(`http://${window.location.hostname}:5000/api/election/update`, {
+            const headers = api.getHeaders();
+            await fetch(`${API_BASE}/api/election/update`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers,
                 body: JSON.stringify({ phase: newPhase })
             });
             fetchStatus();
@@ -46,14 +49,34 @@ const LifecycleController = () => {
 
         setLoading(true);
         try {
-            await fetch(`http://${window.location.hostname}:5000/api/election/update`, {
+            const headers = api.getHeaders();
+            await fetch(`${API_BASE}/api/election/update`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers,
                 body: JSON.stringify({ isKillSwitch: !status.is_kill_switch_active })
             });
             fetchStatus();
         } catch (err) {
             console.log(err);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const startNewElection = async () => {
+        if (!window.confirm("WARNING: This will permanently wipe all current non-archived vote data, reset everyone's 'has_voted' status, and delete the cryptographic keys. Are you SURE you want to Start a New Election?")) return;
+        setLoading(true);
+        try {
+            const headers = api.getHeaders();
+            await fetch(`${API_BASE}/api/admin/election/reset`, {
+                method: 'POST',
+                headers
+            });
+            fetchStatus();
+            alert("Election has been effectively reset to PRE_POLL state.");
+        } catch (err) {
+            console.log(err);
+            alert("Reset failed.");
         } finally {
             setLoading(false);
         }
@@ -131,21 +154,23 @@ const LifecycleController = () => {
                     <h4 style={{ marginTop: 0 }}>Phase Flow Control</h4>
                     <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center' }}>
 
-                        <button
-                            className="btn"
-                            disabled={status.phase === 'PRE_POLL' || loading}
-                            onClick={() => updatePhase('PRE_POLL')}
-                            style={{
-                                opacity: status.phase === 'PRE_POLL' ? 1 : 0.5,
-                                background: '#E3F2FD', color: '#1565C0', border: '1px solid #1565C0'
-                            }}
-                        >
-                            ⏮ Reset to Pre-Poll
-                        </button>
+                        {status.phase === 'POST_POLL' && (
+                            <button
+                                className="btn"
+                                disabled={loading}
+                                onClick={startNewElection}
+                                style={{
+                                    background: '#ffebee', color: '#c62828', border: '2px solid #c62828',
+                                    fontWeight: 'bold'
+                                }}
+                            >
+                                🔄 Start New Election (Wipe & Reset)
+                            </button>
+                        )}
 
                         <button
                             className="btn btn-primary"
-                            disabled={status.phase === 'LIVE' || loading}
+                            disabled={status.phase === 'LIVE' || status.phase === 'POST_POLL' || loading}
                             onClick={() => updatePhase('LIVE')}
                             style={{
                                 transform: 'scale(1.1)',

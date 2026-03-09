@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Shield, Search, RefreshCw, AlertCircle, CheckCircle, XCircle, Clock, Lock } from 'lucide-react';
+import API_BASE from '../config/api';
+import { api } from '../utils/api';
 
 export default function AuditLogs() {
     const [logs, setLogs] = useState([]);
@@ -27,7 +29,10 @@ export default function AuditLogs() {
 
     const fetchIntegrityStatus = async () => {
         try {
-            const res = await fetch(`http://${window.location.hostname}:5000/api/audit/integrity-status?t=${Date.now()}`);
+            const headers = api.getHeaders();
+            const res = await fetch(`${API_BASE}/api/audit/integrity-status?t=${Date.now()}`, {
+                headers
+            });
             const data = await res.json();
             setIntegrityStatus(data);
         } catch (err) {
@@ -39,7 +44,10 @@ export default function AuditLogs() {
         setLoading(true);
         const startTime = Date.now();
         try {
-            const res = await fetch(`http://${window.location.hostname}:5000/api/audit/logs`);
+            const headers = api.getHeaders();
+            const res = await fetch(`${API_BASE}/api/audit/logs`, {
+                headers
+            });
             const data = await res.json();
             if (Array.isArray(data)) {
                 setLogs(data);

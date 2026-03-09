@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { UserPlus, Trash2, Mail, Shield, X, Edit2, CheckCircle, AlertTriangle } from 'lucide-react';
+import API_BASE from '../config/api';
+import { api } from '../utils/api';
 
 const AdminManagement = () => {
     const [admins, setAdmins] = useState([]);
@@ -24,10 +26,16 @@ const AdminManagement = () => {
 
     const fetchAdmins = async () => {
         try {
-            const res = await fetch(`http://${window.location.hostname}:5000/api/admin/list`);
+            const headers = api.getHeaders();
+            const res = await fetch(`${API_BASE}/api/admin/list`, {
+                headers
+            });
             if (res.ok) {
                 const data = await res.json();
                 setAdmins(data);
+            } else {
+                const errorData = await res.json().catch(() => ({}));
+                setMessage({ type: 'error', text: errorData.error || `Failed to fetch admins: ${res.statusText}` });
             }
         } catch (err) {
             console.error("Failed to fetch admins", err);
@@ -69,21 +77,23 @@ const AdminManagement = () => {
     // Submit Form (Create/Edit)
     const handleSubmit = async (e) => {
         e.preventDefault();
-        const baseUrl = `http://${window.location.hostname}:5000`;
+        const baseUrl = API_BASE;
 
         try {
+            const headers = api.getHeaders();
+
             let res;
             if (modalMode === 'create') {
                 res = await fetch(`${baseUrl}/api/admin/register`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers,
                     body: JSON.stringify(formData)
                 });
             } else {
                 // Edit Mode
                 res = await fetch(`${baseUrl}/api/admin/${selectedAdmin.id}`, {
                     method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers,
                     body: JSON.stringify(formData)
                 });
             }
@@ -106,8 +116,10 @@ const AdminManagement = () => {
         if (!window.confirm("Are you sure you want to delete this admin? This action cannot be undone.")) return;
 
         try {
-            const res = await fetch(`http://${window.location.hostname}:5000/api/admin/${id}`, {
-                method: 'DELETE'
+            const headers = api.getHeaders();
+            const res = await fetch(`${API_BASE}/api/admin/${id}`, {
+                method: 'DELETE',
+                headers
             });
             if (res.ok) {
                 setMessage({ type: 'success', text: 'Admin deleted successfully' });

@@ -1,4 +1,5 @@
-import React from 'react';
+import API_BASE from '../config/api';
+import { api } from '../utils/api';
 import { Bell, ChevronDown, User, LogOut } from 'lucide-react';
 
 const Header = () => {
@@ -59,10 +60,11 @@ const Header = () => {
                                             const adminUser = localStorage.getItem('adminUser');
                                             if (adminUser) {
                                                 const admin = JSON.parse(adminUser);
+                                                const headers = api.getHeaders();
                                                 // Log logout event
-                                                await fetch(`http://${window.location.hostname}:5000/api/admin/logout`, {
+                                                await fetch(`${API_BASE}/api/admin/logout`, {
                                                     method: 'POST',
-                                                    headers: { 'Content-Type': 'application/json' },
+                                                    headers,
                                                     body: JSON.stringify({
                                                         username: admin.username,
                                                         role: admin.role

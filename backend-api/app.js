@@ -1,6 +1,6 @@
 // Main backend application logic
 const express = require('express');
-require('dotenv').config();
+require('dotenv').config({ path: require('path').resolve(__dirname, '.env') });
 const cors = require('cors');
 const { spawn } = require('child_process');
 const path = require('path');
@@ -11,31 +11,11 @@ const app = express();
 // Middleware: CORS - allows local dev and all deployed frontends
 const corsOptions = {
     origin: function (origin, callback) {
-        const allowedOrigins = [
-            // Local development
-            'http://localhost:5173',
-            'http://localhost:5174',
-            'http://localhost:5175',
-            'http://localhost:5176',
-            'http://localhost:5177',
-            'https://localhost:5173',
-            'https://localhost:5174',
-            'https://localhost:5175',
-            'https://localhost:5176',
-            'https://localhost:5177',
-            // Render backend itself
-            'https://secure-transparent-electronic-voting.onrender.com',
-        ];
-        // Allow any Vercel deployment (*.vercel.app)
-        if (!origin || allowedOrigins.includes(origin) || /\.vercel\.app$/.test(origin)) {
-            callback(null, true);
-        } else {
-            callback(new Error('Not allowed by CORS'));
-        }
+        callback(null, true); // Allow all origins for development
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization']
+    allowedHeaders: ['Content-Type', 'Authorization', 'x-device-hash']
 };
 app.use(cors(corsOptions));
 // Middleware: Parse JSON bodies (increased limit for images)
@@ -64,12 +44,35 @@ const { addConstituency, getAllConstituencies, deleteConstituency } = require('.
 const { findCitizen } = require('./models/ElectoralRoll');
 const { createRecoveryRequest, getRecoveryRequest, updateRecoveryStatus, getAllRecoveryRequests } = require('./models/RecoveryRequest');
 const { loadOrGenerateKeys, getPublicKey, getPrivateKey } = require('./utils/encryption_keys');
+const BlockchainService = require('./services/BlockchainService');
 const MempoolService = require('./utils/MempoolService');
+const SmartContract = require('./utils/SmartContract');
+const P2PService = require('./utils/P2PService');
 const BlindSignature = require('./utils/BlindSignature');
 const { pool } = require('./config/db');
 
 // Load keys on start
 loadOrGenerateKeys().catch(err => console.error("Failed to load election keys:", err));
+
+// --- AI FACE DETECTION ENDPOINT ---
+// Mobile app sends base64 photo here; backend validates a real face exists before accepting registration
+app.post('/api/face/detect', async (req, res) => {
+    try {
+        const { image } = req.body;
+        if (!image) {
+            return res.status(400).json({ success: false, error: 'No image provided.' });
+        }
+        const { getDescriptorFromBase64 } = require('./utils/faceService');
+        const descriptor = await getDescriptorFromBase64(image);
+        if (!descriptor) {
+            return res.status(422).json({ success: false, error: 'No face detected. Please align your face to the camera and try again.' });
+        }
+        return res.json({ success: true, descriptor });
+    } catch (err) {
+        console.error('[FaceDetect] Error:', err);
+        return res.status(500).json({ success: false, error: 'Face validation failed: ' + err.message });
+    }
+});
 
 // --- REST API ROUTES ---
 
@@ -140,7 +143,7 @@ app.get('/api/election/public-key', async (req, res) => {
 });
 
 // --- AUDIT ROUTES ---
-app.get('/api/audit/logs', async (req, res) => {
+app.get('/api/audit/logs', authMiddleware, async (req, res) => {
     try {
         const logs = await getAllLogs();
         res.json(logs);
@@ -150,7 +153,7 @@ app.get('/api/audit/logs', async (req, res) => {
     }
 });
 
-app.get('/api/admin/list', async (req, res) => {
+app.get('/api/admin/list', authMiddleware, async (req, res) => {
     try {
         const admins = await getAllAdmins();
         res.json(admins);
@@ -160,7 +163,7 @@ app.get('/api/admin/list', async (req, res) => {
     }
 });
 
-app.delete('/api/admin/:id', async (req, res) => {
+app.delete('/api/admin/:id', authMiddleware, async (req, res) => {
     try {
         await deleteAdmin(req.params.id);
         res.json({ success: true, message: 'Admin deleted successfully' });
@@ -170,7 +173,7 @@ app.delete('/api/admin/:id', async (req, res) => {
     }
 });
 
-app.put('/api/admin/:id', async (req, res) => {
+app.put('/api/admin/:id', authMiddleware, async (req, res) => {
     const { fullName, email, role, password } = req.body;
     try {
         const updated = await updateAdmin(req.params.id, fullName, email, role, password);
@@ -185,7 +188,7 @@ app.put('/api/admin/:id', async (req, res) => {
     }
 });
 
-app.get('/api/admin/voters', async (req, res) => {
+app.get('/api/admin/voters', authMiddleware, async (req, res) => {
     try {
         const voters = await getAllVoters();
         res.json(voters);
@@ -319,7 +322,19 @@ app.post('/api/admin/login', async (req, res) => {
             ip_address: req.ip
         });
 
-        res.json({ success: true, admin: { id: admin.id, username: admin.username, role: admin.role, name: admin.full_name } });
+        // Generate Token & Session
+        const deviceHash = req.headers['x-device-hash'];
+        const clientIp = req.ip || req.headers['x-forwarded-for'] || req.connection.remoteAddress;
+        const userAgent = req.headers['user-agent'];
+
+        const token = generateToken(admin, deviceHash, admin.role);
+        try {
+            await createSession(admin.id, token, deviceHash, clientIp, userAgent, admin.role);
+        } catch (sessionErr) {
+            console.error('[Login] Session table error (non-fatal):', sessionErr.message);
+        }
+
+        res.json({ success: true, token, admin: { id: admin.id, username: admin.username, role: admin.role, name: admin.full_name } });
     } catch (err) {
         console.error(err);
         // Log system error
@@ -362,8 +377,8 @@ app.post('/api/admin/inject-fake-vote', async (req, res) => {
         // This query forcibly inserts a vote directly into the database,
         // bypassing the Blind Signature verification and Issued Token checks.
         await pool.query(`
-            INSERT INTO votes (voter_id, candidate_id, constituency, transaction_hash)
-            VALUES ($1, 'FAKE_CANDIDATE', 'SYSTEM_ROOT', $2)
+            INSERT INTO votes (voter_id, candidate_id, constituency, transaction_hash, prev_hash)
+            VALUES ($1, 'FAKE_CANDIDATE', 'SYSTEM_ROOT', $2, '0000000000000000000000000000000000000000000000000000000000000000')
         `, [fakeVoterId, uuid]);
 
         res.json({ success: true, message: 'Fake vote injected. Watchdog will catch this.' });
@@ -451,7 +466,7 @@ app.post('/api/admin/clear-fake-votes', async (req, res) => {
 
 
 // Admin Registration
-app.post('/api/admin/register', async (req, res) => {
+app.post('/api/admin/register', authMiddleware, async (req, res) => {
     const { fullName, email, username, password, role } = req.body;
 
     try {
@@ -633,19 +648,47 @@ app.get('/api/election/status', async (req, res) => {
 
 // --- P2P & INTEGRITY ROUTES ---
 
-// Receive Block from Peer (Simulation)
+// Receive Block from Peer (User Story 3.9: Conflict Resolution)
 app.post('/api/p2p/block', async (req, res) => {
     const { block } = req.body;
-    // In a real P2P system, we would:
-    // 1. Validate the block hash (PoW or Signature)
-    // 2. Validate prev_hash matches our last block
-    // 3. Add to our chain if valid
-    console.log(`[P2P] Received block ${block.transaction_hash} from peer.`);
-    res.json({ success: true, message: 'Block received' });
+    const peerUrl = req.body.peerUrl || `http://${req.ip}:5000`; // Best effort to identify peer
+
+    if (block) {
+        BlockchainService.handleIncomingBlock(block, peerUrl)
+            .catch(e => console.error("[P2P] Block processing failed:", e));
+    }
+    
+    res.json({ success: true, message: 'Block received for processing' });
+});
+
+// GET Full Chain (User Story 3.9: Syncing)
+app.get('/api/p2p/chain', async (req, res) => {
+    try {
+        const { getAllBlocks } = require('./models/BlockchainModel');
+        const chain = await getAllBlocks();
+        res.json({ success: true, chain });
+    } catch (err) {
+        res.status(500).json({ error: 'Failed to fetch chain' });
+    }
+});
+
+// GET Peers List (User Story 3.8)
+app.get('/api/p2p/peers', (req, res) => {
+    res.json({ success: true, peers: P2PService.getPeers() });
+});
+
+// JOIN Network (User Story 3.8)
+app.post('/api/p2p/join', (req, res) => {
+    const { url } = req.body;
+    if (P2PService.addPeer(url)) {
+        res.json({ success: true, message: 'Added to peer list' });
+    } else {
+        res.json({ success: true, message: 'Already in peer list or invalid URL' });
+    }
 });
 
 // 3.5 Integrity Alert Monitoring Endpoint
-app.get('/api/audit/integrity-status', async (req, res) => {
+app.get('/api/audit/integrity-status', authMiddleware, async (req, res) => {
     try {
         const BlockchainService = require('./services/BlockchainService');
         const status = BlockchainService.getIntegrityStatus();
@@ -727,10 +770,48 @@ app.post('/api/election/update', async (req, res) => {
 // Requirement 5.1.1.1 — GET current election phase state (public, no auth required)
 app.get('/api/election/status', async (req, res) => {
     try {
+        const { getElectionStatus } = require('./models/Election');
         const status = await getElectionStatus();
         res.json(status);
     } catch (err) {
         res.status(500).json({ error: 'Failed to fetch election status' });
+    }
+});
+
+// GET all historical election results
+app.get('/api/election/history', async (req, res) => {
+    try {
+        const { getElectionHistory } = require('./models/ElectionHistory');
+        const history = await getElectionHistory();
+        res.json(history);
+    } catch (err) {
+        console.error("Error fetching history:", err);
+        res.status(500).json({ error: 'Failed to fetch election history' });
+    }
+});
+
+// POST Archive Election (Election Admin Only)
+app.post('/api/admin/election/archive', async (req, res) => {
+    const { resultsJson, totalVotes } = req.body;
+    try {
+        const { archiveElectionResults } = require('./models/Election');
+        await archiveElectionResults(resultsJson, totalVotes);
+        res.json({ success: true, message: 'Election results archived successfully.' });
+    } catch (err) {
+        console.error("Error archiving election:", err);
+        res.status(500).json({ error: 'Failed to archive election results' });
+    }
+});
+
+// POST Reset Election (SysAdmin Only)
+app.post('/api/admin/election/reset', async (req, res) => {
+    try {
+        const { resetElection } = require('./models/Election');
+        await resetElection();
+        res.json({ success: true, message: 'Election has been fully reset.' });
+    } catch (err) {
+        console.error("Error resetting election:", err);
+        res.status(500).json({ error: 'Failed to reset election' });
     }
 });
 
@@ -767,13 +848,28 @@ app.get('/api/admin/votes', async (req, res) => {
     }
 });
 
-app.get('/api/admin/election/private-key', async (req, res) => {
+app.get('/api/admin/election/key-shares', async (req, res) => {
     // In production, Strict Auth Middleware here!
     try {
-        const key = await getPrivateKey();
-        res.json(key);
+        const { getShares } = require('./utils/encryption_keys');
+        const shares = getShares();
+        if (!shares) {
+            return res.status(404).json({ error: 'Key shares not found. Initialize election first.' });
+        }
+
+        // Log this highly sensitive access
+        const { createLog } = require('./models/Log');
+        await createLog({
+            event: 'KEY_SHARES_ACCESSED',
+            user_id: 'SYSTEM_ADMIN',
+            details: 'Election key shares downloaded for decryption ceremony',
+            ip_address: req.ip
+        });
+
+        res.json(shares);
     } catch (err) {
-        res.status(500).json({ error: 'Failed to fetch private key' });
+        console.error("Failed to fetch key shares:", err);
+        res.status(500).json({ error: 'Failed to fetch key shares' });
     }
 });
 
@@ -1073,6 +1169,24 @@ app.post('/api/registration/submit', async (req, res) => {
             return null;
         };
 
+        // --- PRE-PROCESS: FACE DESCRIPTOR (Mobile Support) ---
+        // If the descriptor is a string (base64 image from mobile), convert to float array
+        let finalFaceDescriptor = faceDescriptor;
+        if (typeof faceDescriptor === 'string' && (faceDescriptor.length > 1000 || faceDescriptor.startsWith('data:image'))) {
+            try {
+                const { getDescriptorFromBase64 } = require('./utils/faceService');
+                console.log("[Registration] Processing base64 face image from mobile...");
+                const extracted = await getDescriptorFromBase64(faceDescriptor);
+                if (!extracted) {
+                    return res.status(400).json({ error: 'No face detected in the biometric enrollment. Please try again with better lighting.' });
+                }
+                finalFaceDescriptor = extracted;
+            } catch (faceErr) {
+                console.error("[Registration] Face processing failed:", faceErr);
+                return res.status(500).json({ error: 'Failed to process biometric data: ' + faceErr.message });
+            }
+        }
+
         const registrationData = {
             referenceId: referenceId, // Pass the generated ID
             aadhaar: aadhaar,
@@ -1084,7 +1198,20 @@ app.post('/api/registration/submit', async (req, res) => {
             district: formData.district,
             constituency: formData.assemblyConstituency,
 
-            dob: `${formData.dobDay} / ${formData.dobMonth} / ${formData.dobYear}`,
+            dob: (() => {
+                // formData.dob is stored as YYYY-MM-DD (from DateTimePicker)
+                // or may be split into dobDay/dobMonth/dobYear (legacy/web)
+                if (formData.dob && formData.dob.includes('-')) {
+                    const [y, m, d] = formData.dob.split('-');
+                    const day = String(parseInt(d || '01')).padStart(2, '0');
+                    const month = String(parseInt(m || '01')).padStart(2, '0');
+                    return `${day} / ${month} / ${y}`; // DD / MM / YYYY = 13 chars
+                }
+                const day = String(parseInt(formData.dobDay || '01')).padStart(2, '0');
+                const month = String(parseInt(formData.dobMonth || '01')).padStart(2, '0');
+                const year = formData.dobYear || '2000';
+                return `${day} / ${month} / ${year}`; // 13 chars
+            })(),
             gender: formData.gender,
 
             mobile: formData.mobileSelf ? formData.mobileNumber : formData.mobileRelativeNumber,
@@ -1094,7 +1221,7 @@ app.post('/api/registration/submit', async (req, res) => {
 
             disability: formData.disabilityOtherSpec || (formData.disabilityCategories?.locomotive ? 'Locomotive' : 'None'),
 
-            faceDescriptor: faceDescriptor, // Model will verify array vs JSON string
+            faceDescriptor: finalFaceDescriptor, // Model will verify array vs JSON string
 
             // Files from formData (Base64 strings)
             // Extract base64 if object
@@ -1248,7 +1375,7 @@ app.get('/api/voter/ballot/:voterId', async (req, res) => {
 
 // Verify Voter ID (Encrypted)
 const CryptoJS = require('crypto-js');
-const SECRET_KEY = "SECURE_VOTING_NFC_SECRET"; // In prod, use env var
+const SECRET_KEY = process.env.NFC_SECRET_KEY || "SECURE_VOTING_NFC_SECRET"; // In prod, use env var
 
 app.post('/api/verify-voter', async (req, res) => {
     let { voterId } = req.body;
@@ -1385,12 +1512,13 @@ app.post('/api/vote', electionPhaseMiddleware, async (req, res) => {
     }
 
     try {
-        // Verify: s^e % n == token
-        // Important: auth_token is the UNBLINDED message (BigInt string)
-        const isValid = BlindSignature.verify(auth_token, signature);
-
-        if (!isValid) {
-            return res.status(401).json({ error: 'Invalid Blind Signature' });
+        // --- SMART CONTRACT VALIDATION (Requirement 3.7.1.1) ---
+        // Synchronously validate the vote before processing further
+        const contractResult = await SmartContract.invokeVote({ vote, auth_token, signature, constituency });
+        
+        if (!contractResult.isValid) {
+            console.warn(`[SmartContract] REJECTED vote from ${req.ip}: ${contractResult.error}`);
+            return res.status(401).json({ error: contractResult.error });
         }
 
         // --- EPIC 3: Blockchain Shadowing ---
@@ -1411,7 +1539,7 @@ app.post('/api/vote', electionPhaseMiddleware, async (req, res) => {
             if (result.block) {
                 MempoolService.broadcastBlock(result.block).catch(e => console.error("Broadcast failed", e));
             }
-            recordVoteMetric(); // Module 5.3 — track vote for metrics
+            // recordVoteMetric(); // Module 5.3 — track vote for metrics
             res.json({ success: true, transactionHash: result.transactionHash });
         } else {
             res.status(400).json({ error: result.error });
@@ -1421,11 +1549,16 @@ app.post('/api/vote', electionPhaseMiddleware, async (req, res) => {
         // Handle Unique Constraint Violation (Double Voting)
         if (err.code === '23505') { // Postgres unique_violation for unique_voter_id
             // --- FRAUD CHECK: DUPLICATE VOTE ATTEMPT ---
-            const clientIp = req.ip || req.connection.remoteAddress;
-            await logFraudSignal('DUPLICATE_VOTE_ATTEMPT', {
-                details: 'Token already used',
-                signature_snippet: signature ? signature.substring(0, 10) + '...' : 'N/A'
-            }, clientIp);
+            try {
+                const clientIp = req.ip || req.connection.remoteAddress;
+                const { logFraudSignal } = require('./utils/fraudEngine');
+                await logFraudSignal('DUPLICATE_VOTE_ATTEMPT', {
+                    details: 'Token already used',
+                    signature_snippet: signature ? signature.substring(0, 10) + '...' : 'N/A'
+                }, clientIp);
+            } catch (fraudErr) {
+                console.error("Fraud engine log failed:", fraudErr.message);
+            }
             // ------------------------------------------
             return res.status(403).json({ error: 'Duplicate Vote: This token has already been used.' });
         }
@@ -1452,8 +1585,21 @@ app.post('/api/observer/login', async (req, res) => {
             return res.status(403).json({ error: 'Invalid credentials' });
         }
 
+        // Generate Token & Session
+        const deviceHash = req.headers['x-device-hash'];
+        const clientIp = req.ip || req.headers['x-forwarded-for'] || req.connection.remoteAddress;
+        const userAgent = req.headers['user-agent'];
+
+        const token = generateToken(observer, deviceHash, 'OBSERVER');
+        try {
+            await createSession(observer.id, token, deviceHash, clientIp, userAgent, 'OBSERVER');
+        } catch (sessionErr) {
+            console.error('[Observer Login] Session table error (non-fatal):', sessionErr.message);
+        }
+
         res.json({
             success: true,
+            token,
             observer: {
                 id: observer.id,
                 username: observer.username,
@@ -1489,8 +1635,21 @@ app.post('/api/observer/register', async (req, res) => {
         // Auto-login or just success
         const observer = await findObserverByUsername(username);
 
+        // Generate Token & Session
+        const deviceHash = req.headers['x-device-hash'];
+        const clientIp = req.ip || req.headers['x-forwarded-for'] || req.connection.remoteAddress;
+        const userAgent = req.headers['user-agent'];
+
+        const token = generateToken(observer, deviceHash, 'OBSERVER');
+        try {
+            await createSession(observer.id, token, deviceHash, clientIp, userAgent, 'OBSERVER');
+        } catch (sessionErr) {
+            console.error('[Observer Register] Session table error (non-fatal):', sessionErr.message);
+        }
+
         res.json({
             success: true,
+            token,
             observer: {
                 id: observer.id,
                 username: observer.username,
@@ -1658,6 +1817,92 @@ app.get('/api/admin/tally', async (req, res) => {
     } catch (err) {
         console.error("Tallying Error:", err);
         res.status(500).json({ error: 'Failed to tally votes' });
+    }
+});
+
+// Decryption Ceremony Route (Admin)
+app.post('/api/admin/ceremony/decrypt', authMiddleware, async (req, res) => {
+    try {
+        const { shares } = req.body;
+        if (!shares || !Array.isArray(shares) || shares.length < 3) {
+            return res.status(400).json({ error: 'At least 3 valid shares are required to run the decryption ceremony' });
+        }
+
+        const secrets = require('secrets.js-grempe');
+        const paillier = require('paillier-bigint');
+        const { getAllVotes } = require('./models/Vote');
+        const electionKeys = require('./utils/encryption_keys');
+
+        // 1. Reconstruct Private Key
+        let reconstructedKeyString;
+        try {
+            const combinedHex = secrets.combine(shares);
+            reconstructedKeyString = secrets.hex2str(combinedHex);
+
+            // Validate it's proper JSON
+            JSON.parse(reconstructedKeyString);
+        } catch (e) {
+            return res.status(400).json({ error: 'Failed to reconstruct key. Invalid shares provided.' });
+        }
+
+        const parsedKey = JSON.parse(reconstructedKeyString);
+        if (!parsedKey.lambda || !parsedKey.mu || !parsedKey.p || !parsedKey.q || !parsedKey.publicKey) {
+            return res.status(400).json({ error: 'Reconstructed key is missing required mathematical components.' });
+        }
+
+        const { publicKey: globalPub } = await electionKeys.loadOrGenerateKeys();
+
+        const reconstructedPrivateKey = new paillier.PrivateKey(
+            BigInt(parsedKey.lambda),
+            BigInt(parsedKey.mu),
+            globalPub, // Use the real public key loaded in memory
+            BigInt(parsedKey.p),
+            BigInt(parsedKey.q)
+        );
+
+        // 2. Homomorphically Aggregate Votes
+        const votes = await getAllVotes();
+        let aggregatedCiphertexts = {}; // candidateId -> cSum (BigInt)
+        let totalProcessed = 0;
+
+        for (const vote of votes) {
+            let voteVector;
+            try {
+                voteVector = JSON.parse(vote.candidate_id);
+            } catch (e) {
+                // Skip if not a valid JSON vector (legacy votes)
+                continue;
+            }
+
+            totalProcessed++;
+            for (const [candidateId, ciphertextStr] of Object.entries(voteVector)) {
+                const c = BigInt(ciphertextStr);
+                if (!aggregatedCiphertexts[candidateId]) {
+                    aggregatedCiphertexts[candidateId] = c;
+                } else {
+                    // Homomorphic addition: c1 * c2 mod n^2
+                    aggregatedCiphertexts[candidateId] = globalPub.addition(aggregatedCiphertexts[candidateId], c);
+                }
+            }
+        }
+
+        // 3. Decrypt Final Totals
+        let results = {};
+        for (const [candidateId, cSum] of Object.entries(aggregatedCiphertexts)) {
+            const count = reconstructedPrivateKey.decrypt(cSum);
+            results[candidateId] = Number(count);
+        }
+
+        res.json({
+            success: true,
+            message: 'Decryption ceremony completed successfully',
+            totalVotesIncorporated: totalProcessed,
+            tally: results
+        });
+
+    } catch (err) {
+        console.error("Ceremony Error:", err);
+        res.status(500).json({ error: 'Failed to execute decryption ceremony' });
     }
 });
 
@@ -1881,8 +2126,21 @@ app.post('/api/sys-admin/login', async (req, res) => {
             return res.status(401).json({ error: 'Invalid credentials' });
         }
 
+        // Generate Token & Session
+        const deviceHash = req.headers['x-device-hash'];
+        const clientIp = req.ip || req.headers['x-forwarded-for'] || req.connection.remoteAddress;
+        const userAgent = req.headers['user-agent'];
+
+        const token = generateToken(admin, deviceHash, 'SYS_ADMIN');
+        try {
+            await createSession(admin.id, token, deviceHash, clientIp, userAgent, 'SYS_ADMIN');
+        } catch (sessionErr) {
+            console.error('[SysAdmin Login] Session table error (non-fatal):', sessionErr.message);
+        }
+
         res.json({
             success: true,
+            token,
             admin: {
                 id: admin.id,
                 username: admin.username,
@@ -1971,11 +2229,14 @@ app.post('/api/voter/login', async (req, res) => {
         const token = generateToken(voter, deviceHash);
 
         // Create Session (and invalidate old ones)
-        // Use IP from request
         const clientIp = req.ip || req.headers['x-forwarded-for'] || req.connection.remoteAddress;
         const userAgent = req.headers['user-agent'];
 
-        await createSession(voter.mobile, token, deviceHash, clientIp, userAgent);
+        try {
+            await createSession(voter.mobile, token, deviceHash, clientIp, userAgent);
+        } catch (sessionErr) {
+            console.error('[Voter Login] Session table error (non-fatal):', sessionErr.message);
+        }
 
         res.json({
             success: true,

@@ -1,7 +1,9 @@
+import API_BASE from '../config/api';
+
 // Basic Authentication Utilities
 export const Auth = {
     // API Base URL
-    API_URL: '/api',
+    API_URL: API_BASE,
 
     // Verify Voter ID (Supports Plain ID or Encrypted Payload)
     verifyVoterId: async (identifier) => {
@@ -10,19 +12,19 @@ export const Auth = {
             if (typeof identifier === 'string') {
                 body = { voterId: identifier };
             } else if (typeof identifier === 'object') {
-                // Expects { voterId, encryptedData, ... }
                 body = identifier;
             }
 
-            const response = await fetch(`${Auth.API_URL}/verify-voter`, {
+            const fetchUrl = `${Auth.API_URL}/api/verify-voter`;
+            const urlToUse = Auth.API_URL.endsWith('/api') ? `${Auth.API_URL}/verify-voter` : fetchUrl;
+
+            const response = await fetch(urlToUse, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(body)
             });
 
-            if (!response.ok) {
-                return null;
-            }
+            if (!response.ok) return null;
 
             const data = await response.json();
             return data;
@@ -39,7 +41,9 @@ export const Auth = {
 
         // Log to backend
         try {
-            await fetch(`${Auth.API_URL}/login`, {
+            const fetchUrl = `${Auth.API_URL}/api/login`;
+            const urlToUse = Auth.API_URL.endsWith('/api') ? `${Auth.API_URL}/login` : fetchUrl;
+            await fetch(urlToUse, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({

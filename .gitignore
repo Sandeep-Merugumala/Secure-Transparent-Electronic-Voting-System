@@ -43,3 +43,11 @@ project-voter copy/
 release/
 
 *.asar
+
+# Project specific logs and test outputs
+*.log
+test_output.*
+vitest_error.txt
+backend-api/*.log
+backend-api/test_output.*
+backend-api/fraud_test_output.txt
